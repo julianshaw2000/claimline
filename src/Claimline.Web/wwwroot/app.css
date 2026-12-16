@@ -1,3 +1,15 @@
+/* Radzen.Blazor 8.0.3's material3 theme asks for "Material Icons" at
+   fonts/MaterialIcons-Regular.woff, which the package does not ship; it ships
+   MaterialSymbolsOutlined.woff2 instead. Alias that font so icons render. */
+@font-face {
+    font-family: "Material Icons";
+    font-style: normal;
+    font-weight: 100 700;
+    font-display: block;
+    src: url("/_content/Radzen.Blazor/fonts/MaterialSymbolsOutlined.woff2") format("woff2 supports variations"),
+         url("/_content/Radzen.Blazor/fonts/MaterialSymbolsOutlined.woff2") format("woff2-variations");
+}
+
 :root {
     --rz-primary: #1f5f8b;
     --rz-primary-light: #3b7fa8;
