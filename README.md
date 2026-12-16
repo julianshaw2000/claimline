@@ -90,6 +90,18 @@ dotnet ef migrations add <Name> --project src/Claimline.Data --startup-project s
 7. **Fleet** shows availability, utilisation, plate expiry warnings and seeded MOT/tax status labelled "not a live look-up". **Fleet calendar** shows hires in month, week and list views.
 8. Use the appearance toggle in the header for light/dark mode, and **Sign out** to end the session.
 
+## Reports
+
+The **Reports** hub at `/reports` provides five read-only reports, each with an as-of date, print support, CSV export (`/reports/<report>/export`, signed in only) and drill-through links:
+
+- **Hire exceptions and ageing** (`/reports/hire-exceptions`) — open hires with R10 warning/alert, repair dates past due, accrued charges and overdue tasks, sorted by severity.
+- **Accrued charges and exposure** (`/reports/exposure`) — live R8 accrued charges for open claims, open-hire daily run-rate, closed claims charges, and breakdowns by status, licensing authority and insurer.
+- **Claims pipeline and ageing** (`/reports/pipeline`) — claims by status and liability, plus open-claim ageing bands; status and liability rows open the claims list filtered.
+- **Fleet utilisation and compliance** (`/reports/fleet`) — availability today, utilisation today and over the last 30 days, plate expiry status, and seeded MOT/tax checks.
+- **Insurer scorecard** (`/reports/insurers`) — volume, open/closed, liability outcomes, acceptance rate, average hire days, charges, exceptions, exception rate and awaiting payment pack per insurer.
+
+Report definitions live in `spec.md` section 12. Report rules are in `Claimline.Core` (`ReportRules`) with unit tests; queries are in `Claimline.Data` (`ReportQueryService`).
+
 ## Seeded data
 
 - 30 claims across every status (New, Liability review, On hire, Hire ended, Invoiced, Rejected)
@@ -103,7 +115,7 @@ All names, phone numbers, registrations and insurers are invented.
 
 ## Tests
 
-`tests/Claimline.Tests` covers R1–R8 and R10, including the boundaries: same-day hire is 1 day, adjacent hires do not overlap, a plate expiring on the start date is still valid, and 14 vs 15 / 28 vs 29 days. It also covers the deterministic demo extractor and draft validation.
+`tests/Claimline.Tests` covers R1–R8 and R10, including the boundaries: same-day hire is 1 day, adjacent hires do not overlap, a plate expiring on the start date is still valid, and 14 vs 15 / 28 vs 29 days. It also covers the deterministic demo extractor, draft validation, and the report rules (ageing bands, plate expiry bands, hire exception severity, overlap days, utilisation, acceptance rate and average hire days).
 
 ```bash
 dotnet test

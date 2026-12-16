@@ -509,10 +509,43 @@ a:focus-visible,
     text-decoration: underline;
 }
 
+/* Reports */
+.report-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.report-export {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.45rem 0.85rem;
+    border: 1px solid var(--cl-border);
+    border-radius: 4px;
+    color: var(--rz-text-color, #1c2530);
+    background: transparent;
+    font-weight: 600;
+    font-size: 0.85rem;
+    text-decoration: none;
+}
+
+.report-export:hover {
+    border-color: var(--rz-primary);
+    color: var(--rz-primary);
+}
+
+.report-grid-table {
+    width: 100%;
+}
+
 /* Responsive: laptop and tablet */
 @media (max-width: 960px) {
     .stat-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .report-grid {
+        grid-template-columns: 1fr;
     }
 
     .two-col {

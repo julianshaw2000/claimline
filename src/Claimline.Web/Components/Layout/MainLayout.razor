@@ -33,6 +33,7 @@
             <RadzenPanelMenuItem Text="New claim" Icon="add_circle_outline" Path="/claims/new" Match="NavLinkMatch.All" />
             <RadzenPanelMenuItem Text="Fleet" Icon="directions_car" Path="/fleet" Match="NavLinkMatch.All" />
             <RadzenPanelMenuItem Text="Fleet calendar" Icon="calendar_month" Path="/fleet/calendar" Match="NavLinkMatch.All" />
+            <RadzenPanelMenuItem Text="Reports" Icon="bar_chart" Path="/reports" Match="NavLinkMatch.Prefix" />
         </RadzenPanelMenu>
     </RadzenSidebar>
 
@@ -108,6 +109,23 @@
                 if (segments.Length > 1 && segments[1].Equals("calendar", StringComparison.OrdinalIgnoreCase))
                 {
                     crumbs.Add(new Crumb("Calendar", null));
+                }
+
+                break;
+            case "reports":
+                crumbs.Add(new Crumb("Reports", segments.Length > 1 ? "/reports" : null));
+                if (segments.Length > 1)
+                {
+                    var reportName = segments[1].ToLowerInvariant() switch
+                    {
+                        "hire-exceptions" => "Hire exceptions and ageing",
+                        "exposure" => "Accrued charges and exposure",
+                        "pipeline" => "Claims pipeline and ageing",
+                        "fleet" => "Fleet utilisation and compliance",
+                        "insurers" => "Insurer scorecard",
+                        _ => segments[1],
+                    };
+                    crumbs.Add(new Crumb(reportName, null));
                 }
 
                 break;

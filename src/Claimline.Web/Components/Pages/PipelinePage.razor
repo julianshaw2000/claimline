@@ -1,0 +1,140 @@
+@page "/reports/pipeline"
+@inject ReportQueryService Query
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+<PageTitle>Claims pipeline and ageing — Claimline</PageTitle>
+
+<div class="page-header no-print">
+    <div>
+        <h1 class="page-title">Claims pipeline and ageing</h1>
+        <p class="page-subtitle">@(_report is null ? "Claims by status, liability and age" : $"As of {Formats.Date(_report.AsOf)} · Claims by status, liability and age")</p>
+    </div>
+    <div class="page-actions">
+        <RadzenButton Text="Back to reports" Icon="arrow_back" ButtonStyle="ButtonStyle.Light" Click="@(() => Navigation.NavigateTo("/reports"))" />
+        <RadzenButton Text="Print" Icon="print" ButtonStyle="ButtonStyle.Secondary" Click="PrintAsync" />
+        <a class="report-export" href="/reports/pipeline/export">Export CSV</a>
+    </div>
+</div>
+
+@if (_loading)
+{
+    <div class="actions-row" role="status" aria-live="polite">
+        <RadzenProgressBarCircular ShowValue="false" Size="ProgressBarCircularSize.Small" />
+        <span>Loading report…</span>
+    </div>
+}
+else if (_error is not null)
+{
+    <RadzenAlert AlertStyle="AlertStyle.Danger" AllowClose="false">@_error</RadzenAlert>
+}
+else if (_report is not null)
+{
+    <div class="stat-grid">
+        <RadzenCard class="stat-card">
+            <p class="stat-label">Total claims</p>
+            <p class="stat-value">@_report.TotalClaims</p>
+        </RadzenCard>
+        <RadzenCard class="stat-card">
+            <p class="stat-label">Open claims</p>
+            <p class="stat-value">@_report.OpenClaims</p>
+        </RadzenCard>
+        <RadzenCard class="stat-card">
+            <p class="stat-label">Closed claims</p>
+            <p class="stat-value">@_report.ClosedClaims</p>
+            <span class="muted small">Invoiced and rejected</span>
+        </RadzenCard>
+    </div>
+
+    @if (_report.TotalClaims == 0)
+    {
+        <RadzenCard>
+            <div class="empty-state">
+                <strong>No claims yet.</strong>
+                <span>Add a claim and the pipeline will show where every claim sits.</span>
+                <a class="claimlink" href="/claims/new">Create a new claim</a>
+            </div>
+        </RadzenCard>
+    }
+    else
+    {
+        <div class="two-col">
+            <RadzenCard>
+                <h2 class="section-title">By status</h2>
+                <RadzenDataGrid TItem="PipelineStatusRow" Data="_report.ByStatus" AllowSorting="true" AllowPaging="false"
+                                Responsive="true" class="report-grid-table">
+                    <Columns>
+                        <RadzenDataGridColumn TItem="PipelineStatusRow" Property="Status" Title="Status" Sortable="true">
+                            <Template Context="row">
+                                <a class="claimlink" href="@($"/claims?status={row.Status}")">@row.Status.ToDisplayText()</a>
+                            </Template>
+                        </RadzenDataGridColumn>
+                        <RadzenDataGridColumn TItem="PipelineStatusRow" Property="Count" Title="Claims" Sortable="true" Width="100px" />
+                        <RadzenDataGridColumn TItem="PipelineStatusRow" Property="Percentage" Title="Share" Sortable="true" Width="100px">
+                            <Template Context="row">@row.Percentage.ToString("0.0")%</Template>
+                        </RadzenDataGridColumn>
+                    </Columns>
+                </RadzenDataGrid>
+            </RadzenCard>
+
+            <RadzenCard>
+                <h2 class="section-title">By liability</h2>
+                <RadzenDataGrid TItem="PipelineLiabilityRow" Data="_report.ByLiability" AllowSorting="true" AllowPaging="false"
+                                Responsive="true" class="report-grid-table">
+                    <Columns>
+                        <RadzenDataGridColumn TItem="PipelineLiabilityRow" Property="Liability" Title="Liability" Sortable="true">
+                            <Template Context="row">
+                                <a class="claimlink" href="@($"/claims?liability={row.Liability}")">@row.Liability.ToDisplayText()</a>
+                            </Template>
+                        </RadzenDataGridColumn>
+                        <RadzenDataGridColumn TItem="PipelineLiabilityRow" Property="Count" Title="Claims" Sortable="true" Width="100px" />
+                        <RadzenDataGridColumn TItem="PipelineLiabilityRow" Property="Percentage" Title="Share" Sortable="true" Width="100px">
+                            <Template Context="row">@row.Percentage.ToString("0.0")%</Template>
+                        </RadzenDataGridColumn>
+                    </Columns>
+                </RadzenDataGrid>
+            </RadzenCard>
+        </div>
+
+        <RadzenCard>
+            <h2 class="section-title">Open claims by age band</h2>
+            <p class="muted small">Age is whole days from the accident date to today. Open claims only.</p>
+            <RadzenDataGrid TItem="PipelineAgeBandRow" Data="_report.OpenByAgeBand" AllowSorting="true" AllowPaging="false"
+                            Responsive="true" class="report-grid-table">
+                <Columns>
+                    <RadzenDataGridColumn TItem="PipelineAgeBandRow" Property="Band" Title="Age band" Sortable="true">
+                        <Template Context="row">@row.Band.ToDisplayText()</Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="PipelineAgeBandRow" Property="Count" Title="Open claims" Sortable="true" Width="140px" />
+                    <RadzenDataGridColumn TItem="PipelineAgeBandRow" Property="Percentage" Title="Share of open" Sortable="true" Width="140px">
+                        <Template Context="row">@row.Percentage.ToString("0.0")%</Template>
+                    </RadzenDataGridColumn>
+                </Columns>
+            </RadzenDataGrid>
+        </RadzenCard>
+    }
+}
+
+@code {
+    private PipelineReport? _report;
+    private bool _loading = true;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _report = await Query.GetPipelineAsync();
+        }
+        catch (Exception ex)
+        {
+            _error = $"Could not load the pipeline report: {ex.Message}";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private Task PrintAsync() => JS.InvokeVoidAsync("window.print").AsTask();
+}

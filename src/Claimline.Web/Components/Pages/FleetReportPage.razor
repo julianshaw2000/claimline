@@ -1,0 +1,150 @@
+@page "/reports/fleet"
+@inject ReportQueryService Query
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+<PageTitle>Fleet utilisation and compliance — Claimline</PageTitle>
+
+<div class="page-header no-print">
+    <div>
+        <h1 class="page-title">Fleet utilisation and compliance</h1>
+        <p class="page-subtitle">
+            @(_report is null
+                ? "Fleet availability, utilisation and plate compliance"
+                : $"As of {Formats.Date(_report.AsOf)} · {_report.PeriodDays}-day window {Formats.Date(_report.PeriodStart)} to {Formats.Date(_report.PeriodEnd)}")
+        </p>
+    </div>
+    <div class="page-actions">
+        <RadzenButton Text="Back to reports" Icon="arrow_back" ButtonStyle="ButtonStyle.Light" Click="@(() => Navigation.NavigateTo("/reports"))" />
+        <RadzenButton Text="Print" Icon="print" ButtonStyle="ButtonStyle.Secondary" Click="PrintAsync" />
+        <a class="report-export" href="/reports/fleet/export">Export CSV</a>
+    </div>
+</div>
+
+@if (_loading)
+{
+    <div class="actions-row" role="status" aria-live="polite">
+        <RadzenProgressBarCircular ShowValue="false" Size="ProgressBarCircularSize.Small" />
+        <span>Loading report…</span>
+    </div>
+}
+else if (_error is not null)
+{
+    <RadzenAlert AlertStyle="AlertStyle.Danger" AllowClose="false">@_error</RadzenAlert>
+}
+else if (_report is not null)
+{
+    <div class="stat-grid">
+        <RadzenCard class="stat-card">
+            <p class="stat-label">Fleet size</p>
+            <p class="stat-value">@_report.FleetSize</p>
+        </RadzenCard>
+        <RadzenCard class="stat-card">
+            <p class="stat-label">Vehicles on hire today</p>
+            <p class="stat-value">@_report.VehiclesOnHireToday</p>
+        </RadzenCard>
+        <RadzenCard class="stat-card">
+            <p class="stat-label">Utilisation today</p>
+            <p class="stat-value">@_report.UtilisationTodayPercent.ToString("0.0")%</p>
+            <span class="muted small">@_report.VehiclesOnHireToday of @_report.FleetSize vehicles</span>
+        </RadzenCard>
+        <RadzenCard class="stat-card">
+            <p class="stat-label">@_report.PeriodDays-day utilisation</p>
+            <p class="stat-value">@_report.PeriodUtilisationPercent.ToString("0.0")%</p>
+            <span class="muted small">@_report.VehicleDaysInPeriod vehicle-days in the period</span>
+        </RadzenCard>
+    </div>
+
+    <RadzenAlert AlertStyle="AlertStyle.Info" AllowClose="false" class="inline-note">
+        MOT and tax status are seeded data — not a live look-up.
+    </RadzenAlert>
+
+    @if (_report.FleetSize == 0)
+    {
+        <RadzenCard>
+            <div class="empty-state">
+                <strong>No vehicles in the fleet yet.</strong>
+                <span>Seed the demo database to add the fleet across the three licensing authorities.</span>
+            </div>
+        </RadzenCard>
+    }
+    else
+    {
+        <RadzenDataGrid TItem="FleetReportVehicleRow" Data="_report.Vehicles" AllowSorting="true" AllowPaging="false"
+                        AllowColumnResize="true" Responsive="true" class="report-grid-table">
+            <Columns>
+                <RadzenDataGridColumn TItem="FleetReportVehicleRow" Property="Registration" Title="Vehicle" Sortable="true" Width="110px" />
+                <RadzenDataGridColumn TItem="FleetReportVehicleRow" Property="Class" Title="Class" Sortable="true">
+                    <Template Context="row">@row.Class.ToDisplayText()</Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="FleetReportVehicleRow" Property="Authority" Title="Authority" Sortable="true">
+                    <Template Context="row">@row.Authority.ToDisplayText()</Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="FleetReportVehicleRow" Property="PlateExpiry" Title="Plate expiry" Sortable="true" Width="175px">
+                    <Template Context="row">
+                        <div>@Formats.Date(row.PlateExpiry)</div>
+                        <span class="badge @(row.PlateStatus == PlateExpiryStatus.Expired ? "badge-rejected" : row.PlateStatus == PlateExpiryStatus.Ok ? "badge-invoiced" : "badge-review")">
+                            @row.PlateStatus.ToDisplayText()
+                        </span>
+                    </Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="FleetReportVehicleRow" Property="DailyRate" Title="Daily rate" Sortable="true" Width="105px">
+                    <Template Context="row">@Formats.Money(row.DailyRate)</Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="FleetReportVehicleRow" Property="OnHireToday" Title="Availability" Sortable="true" Width="210px">
+                    <Template Context="row">
+                        @if (row.OnHireToday)
+                        {
+                            <span class="badge badge-onhire">On hire</span>
+                            @if (row.CurrentClaimId is int claimId)
+                            {
+                                <div class="small muted">
+                                    <a class="claimlink" href="@($"/claims/{claimId}")">@row.CurrentClaimReference</a> · @row.CurrentDriverName
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <span class="badge badge-invoiced">Available</span>
+                        }
+                    </Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="FleetReportVehicleRow" Property="DaysOnHireInPeriod" Title="@($"{_report.PeriodDays}-day days")" Sortable="true" Width="110px" />
+                <RadzenDataGridColumn TItem="FleetReportVehicleRow" Property="MotStatus" Title="MOT (seeded)" Sortable="true" Width="115px">
+                    <Template Context="row">
+                        <span class="badge @(row.MotStatus == VehicleCheckStatus.Valid ? "badge-invoiced" : "badge-rejected")">@row.MotStatus.ToDisplayText()</span>
+                    </Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="FleetReportVehicleRow" Property="TaxStatus" Title="Tax (seeded)" Sortable="true" Width="115px">
+                    <Template Context="row">
+                        <span class="badge @(row.TaxStatus == VehicleCheckStatus.Valid ? "badge-invoiced" : "badge-rejected")">@row.TaxStatus.ToDisplayText()</span>
+                    </Template>
+                </RadzenDataGridColumn>
+            </Columns>
+        </RadzenDataGrid>
+    }
+}
+
+@code {
+    private FleetReport? _report;
+    private bool _loading = true;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _report = await Query.GetFleetReportAsync();
+        }
+        catch (Exception ex)
+        {
+            _error = $"Could not load the fleet report: {ex.Message}";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private Task PrintAsync() => JS.InvokeVoidAsync("window.print").AsTask();
+}

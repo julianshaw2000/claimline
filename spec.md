@@ -136,3 +136,24 @@ M5	New claim wizard (F2)	A pasted note becomes a saved claim	1.5
 M6	Dashboard and tasks (F4, F5)	Overdue items show	1.5
 M7	Payment pack (F6)	Prints cleanly	1
 M8	UI check, README; F8 onwards if time	Five-minute walkthrough works	1.5
+
+12. Reports (demo extension)
+
+A read-only Reports hub at `/reports` adds five reports. Every report uses TimeProvider's "today" as its as-of date, shows that date on screen, has loading, error and empty states, prints cleanly (sidebar, header and buttons hidden), offers a CSV export, and uses en-GB dates and pounds. Report calculations live in Claimline.Core and are unit tested; queries live in Claimline.Data and use IDbContextFactory. Drill-through links open the underlying claim or the claims list pre-filtered.
+
+Definitions:
+- Claim age = whole days from accident date to today, never below 0 (an accident today has age 0). Ageing bands: 0-7, 8-14, 15-30, 31+ days.
+- Hire exception = an open hire (no end date) on an open claim where the R10 level is Warning or Alert, or the claim's expected repair date is before today. Severity is Alert when R10 is Alert, otherwise Warning. Days over expected repair = today - expected repair date when that date is before today, otherwise 0.
+- Open-hire daily run-rate = sum of the daily rate saved at allocation for every open hire on an open claim. Closed claims charges = sum of R8 charges for hires on Invoiced or Rejected claims.
+- Period utilisation over 30 days = total vehicle-days on hire in the window today-29 to today inclusive divided by fleet size x 30, as a percentage to one decimal place. A hire covers each day from its start to its end (or today if open); days outside the window are not counted.
+- Plate status: Expired when expiry is before today; otherwise Expiring within 30 / 60 / 90 days for expiry on or before today+30 / today+60 / today+90 (using the tightest matching bucket), otherwise OK.
+- Insurer metrics: claims grouped by trimmed third-party insurer (case-insensitive). Liability acceptance rate = Accepted / (Accepted + Rejected), 0% when none decided. Average hire days = mean R7 days across all hires on that insurer's claims (open hires to today), one decimal place, 0 when no hires. Exception rate = open claims with a hire exception / open claims, one decimal place, 0% when none open. Awaiting payment pack = claims with status Hire ended.
+
+Reports:
+- F12 Hire exceptions and ageing (`/reports/hire-exceptions`): every open hire on an open claim with claim reference, driver, authority, vehicle, hire start, days, daily rate, accrued charge, R10 level, exception severity, expected repair date, days over expected repair, repair status and overdue task count. Sorted by severity then days on hire descending. Summary counts: open hires, warnings, alerts, repair overdue. Row opens the claim.
+- F13 Accrued charges and exposure (`/reports/exposure`): open claims count, total accrued charges for open claims, open-hire daily run-rate, open hires count, closed claims charges, and breakdowns by open claim status, driver licensing authority and insurer. Breakdown rows show open claims, open hires, accrued charges and daily run-rate.
+- F14 Claims pipeline and ageing (`/reports/pipeline`): total, open and closed claim counts; counts and percentages by status and by liability for all claims; open-claim ageing band counts and percentages. Status and liability rows link to the claims list filtered by that value.
+- F15 Fleet utilisation and compliance (`/reports/fleet`): fleet size, vehicles on hire today, utilisation today, vehicle-days and 30-day period utilisation, plus a per-vehicle table with class, authority, plate expiry, plate status, daily rate, availability today (current claim link when on hire), days on hire in the 30-day window, and MOT/tax labelled as seeded data, not a live look-up.
+- F16 Insurer scorecard (`/reports/insurers`): per insurer: claims, open, closed, liability accepted, rejected, pending, acceptance rate, average hire days, accrued charges, closed claims charges, exceptions, exception rate and awaiting payment pack. Insurer link opens the claims list searched for that insurer.
+
+CSV exports are served at `/reports/<report>/export` (signed in only) and drill-through from pipeline/insurer rows opens `/claims` with status/liability/search query parameters applied.

@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Claimline.Core;
 using Claimline.Data;
+using Claimline.Web;
 using Claimline.Web.Components;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
@@ -48,6 +49,7 @@ builder.Services.AddDbContextFactory<ClaimlineDbContext>(options => options.UseN
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IClaimExtractor, DemoClaimExtractor>();
 builder.Services.AddScoped<ClaimQueryService>();
+builder.Services.AddScoped<ReportQueryService>();
 builder.Services.AddScoped<ClaimService>();
 builder.Services.AddScoped<DbInitializer>();
 
@@ -159,6 +161,51 @@ app.MapPost("/auth/signout", async (HttpContext http) =>
     await http.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
     return Results.Redirect("/login");
 }).AllowAnonymous();
+
+app.MapGet("/reports/hire-exceptions/export", async (ReportQueryService reports) =>
+{
+    var report = await reports.GetHireExceptionsAsync();
+    return Results.File(
+        new UTF8Encoding(encoderShouldEmitUTF8Identifier: true).GetBytes(ReportCsv.ForHireExceptions(report)),
+        "text/csv",
+        $"hire-exceptions-{report.AsOf:yyyy-MM-dd}.csv");
+}).RequireAuthorization();
+
+app.MapGet("/reports/exposure/export", async (ReportQueryService reports) =>
+{
+    var report = await reports.GetExposureAsync();
+    return Results.File(
+        new UTF8Encoding(encoderShouldEmitUTF8Identifier: true).GetBytes(ReportCsv.ForExposure(report)),
+        "text/csv",
+        $"accrued-charges-exposure-{report.AsOf:yyyy-MM-dd}.csv");
+}).RequireAuthorization();
+
+app.MapGet("/reports/pipeline/export", async (ReportQueryService reports) =>
+{
+    var report = await reports.GetPipelineAsync();
+    return Results.File(
+        new UTF8Encoding(encoderShouldEmitUTF8Identifier: true).GetBytes(ReportCsv.ForPipeline(report)),
+        "text/csv",
+        $"claims-pipeline-{report.AsOf:yyyy-MM-dd}.csv");
+}).RequireAuthorization();
+
+app.MapGet("/reports/fleet/export", async (ReportQueryService reports) =>
+{
+    var report = await reports.GetFleetReportAsync();
+    return Results.File(
+        new UTF8Encoding(encoderShouldEmitUTF8Identifier: true).GetBytes(ReportCsv.ForFleet(report)),
+        "text/csv",
+        $"fleet-utilisation-{report.AsOf:yyyy-MM-dd}.csv");
+}).RequireAuthorization();
+
+app.MapGet("/reports/insurers/export", async (ReportQueryService reports) =>
+{
+    var report = await reports.GetInsurerScorecardAsync();
+    return Results.File(
+        new UTF8Encoding(encoderShouldEmitUTF8Identifier: true).GetBytes(ReportCsv.ForInsurers(report)),
+        "text/csv",
+        $"insurer-scorecard-{report.AsOf:yyyy-MM-dd}.csv");
+}).RequireAuthorization();
 
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();

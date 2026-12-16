@@ -1,0 +1,154 @@
+@page "/reports/hire-exceptions"
+@inject ReportQueryService Query
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+<PageTitle>Hire exceptions — Claimline</PageTitle>
+
+<div class="page-header no-print">
+    <div>
+        <h1 class="page-title">Hire exceptions and ageing</h1>
+        <p class="page-subtitle">@(_report is null ? "Open hires across open claims" : $"As of {Formats.Date(_report.AsOf)} · Open hires across open claims, sorted by exception severity")</p>
+    </div>
+    <div class="page-actions">
+        <RadzenButton Text="Back to reports" Icon="arrow_back" ButtonStyle="ButtonStyle.Light" Click="@(() => Navigation.NavigateTo("/reports"))" />
+        <RadzenButton Text="Print" Icon="print" ButtonStyle="ButtonStyle.Secondary" Click="PrintAsync" />
+        <a class="report-export" href="/reports/hire-exceptions/export">Export CSV</a>
+    </div>
+</div>
+
+@if (_loading)
+{
+    <div class="actions-row" role="status" aria-live="polite">
+        <RadzenProgressBarCircular ShowValue="false" Size="ProgressBarCircularSize.Small" />
+        <span>Loading report…</span>
+    </div>
+}
+else if (_error is not null)
+{
+    <RadzenAlert AlertStyle="AlertStyle.Danger" AllowClose="false">@_error</RadzenAlert>
+}
+else if (_report is not null)
+{
+    <div class="stat-grid">
+        <RadzenCard class="stat-card">
+            <p class="stat-label">Open hires</p>
+            <p class="stat-value">@_report.OpenHireCount</p>
+        </RadzenCard>
+        <RadzenCard class="stat-card">
+            <p class="stat-label">Warnings</p>
+            <p class="stat-value">@_report.WarningCount</p>
+        </RadzenCard>
+        <RadzenCard class="stat-card">
+            <p class="stat-label">Alerts</p>
+            <p class="stat-value">@_report.AlertCount</p>
+        </RadzenCard>
+        <RadzenCard class="stat-card">
+            <p class="stat-label">Repair overdue</p>
+            <p class="stat-value">@_report.RepairOverdueCount</p>
+        </RadzenCard>
+    </div>
+
+    <RadzenDataGrid TItem="HireExceptionRow" Data="_report.Rows" AllowSorting="true" AllowPaging="false"
+                    AllowColumnResize="true" Responsive="true" RowClick="OnRowClick"
+                    EmptyText="No open hires." class="report-grid-table">
+        <Columns>
+            <RadzenDataGridColumn TItem="HireExceptionRow" Property="Reference" Title="Claim" Sortable="true" Width="110px">
+                <Template Context="row">
+                    <a class="claimlink" href="@($"/claims/{row.ClaimId}")">@row.Reference</a>
+                </Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="HireExceptionRow" Property="DriverName" Title="Driver" Sortable="true" />
+            <RadzenDataGridColumn TItem="HireExceptionRow" Property="Authority" Title="Authority" Sortable="true">
+                <Template Context="row">@row.Authority.ToDisplayText()</Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="HireExceptionRow" Property="VehicleRegistration" Title="Vehicle" Sortable="true" Width="110px" />
+            <RadzenDataGridColumn TItem="HireExceptionRow" Property="HireStart" Title="Hire start" Sortable="true" Width="120px">
+                <Template Context="row">@Formats.Date(row.HireStart)</Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="HireExceptionRow" Property="Days" Title="Days" Sortable="true" Width="75px" />
+            <RadzenDataGridColumn TItem="HireExceptionRow" Property="DailyRate" Title="Daily rate" Sortable="true" Width="105px">
+                <Template Context="row">@Formats.Money(row.DailyRate)</Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="HireExceptionRow" Property="AccruedCharge" Title="Accrued charge" Sortable="true" Width="125px">
+                <Template Context="row">@Formats.Money(row.AccruedCharge)</Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="HireExceptionRow" Property="PeriodLevel" Title="R10 level" Sortable="true" Width="175px">
+                <Template Context="row">
+                    <span class="badge @(row.PeriodLevel == HirePeriodLevel.Alert ? "badge-rejected" : row.PeriodLevel == HirePeriodLevel.Warning ? "badge-review" : "badge-invoiced")">
+                        @row.PeriodLevel.ToDisplayText()
+                    </span>
+                </Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="HireExceptionRow" Property="Severity" Title="Exception" Sortable="true" Width="105px">
+                <Template Context="row">
+                    <span class="badge @(row.Severity == HireExceptionSeverity.Alert ? "badge-rejected" : row.Severity == HireExceptionSeverity.Warning ? "badge-review" : "badge-invoiced")">
+                        @row.Severity.ToDisplayText()
+                    </span>
+                </Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="HireExceptionRow" Property="ExpectedRepairDate" Title="Expected repair" Sortable="true" Width="165px">
+                <Template Context="row">
+                    <div>@(row.ExpectedRepairDate is DateOnly date ? Formats.Date(date) : "—")</div>
+                    @if (row.DaysOverExpectedRepair > 0)
+                    {
+                        <span class="badge badge-rejected">@row.DaysOverExpectedRepair day@(row.DaysOverExpectedRepair == 1 ? "" : "s") overdue</span>
+                    }
+                </Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="HireExceptionRow" Property="RepairStatus" Title="Repair status" Sortable="true" Width="125px">
+                <Template Context="row">@row.RepairStatus.ToDisplayText()</Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="HireExceptionRow" Property="OverdueTaskCount" Title="Overdue tasks" Sortable="true" Width="125px">
+                <Template Context="row">
+                    @if (row.OverdueTaskCount > 0)
+                    {
+                        <span class="badge badge-rejected">@row.OverdueTaskCount overdue</span>
+                    }
+                    else
+                    {
+                        <span class="muted">0</span>
+                    }
+                </Template>
+            </RadzenDataGridColumn>
+        </Columns>
+    </RadzenDataGrid>
+
+    @if (_report.Rows.Count == 0)
+    {
+        <RadzenCard>
+            <div class="empty-state">
+                <strong>No open hires.</strong>
+                <span>Allocate a vehicle on a claim in Liability review and it will appear here.</span>
+                <a class="claimlink" href="/claims">Open the claims list</a>
+            </div>
+        </RadzenCard>
+    }
+}
+
+@code {
+    private HireExceptionsReport? _report;
+    private bool _loading = true;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _report = await Query.GetHireExceptionsAsync();
+        }
+        catch (Exception ex)
+        {
+            _error = $"Could not load the hire exceptions report: {ex.Message}";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private Task PrintAsync() => JS.InvokeVoidAsync("window.print").AsTask();
+
+    private void OnRowClick(DataGridRowMouseEventArgs<HireExceptionRow> args) =>
+        Navigation.NavigateTo($"/claims/{args.Data.ClaimId}");
+}

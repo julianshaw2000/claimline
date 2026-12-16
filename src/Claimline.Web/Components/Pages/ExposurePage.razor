@@ -1,0 +1,149 @@
+@page "/reports/exposure"
+@inject ReportQueryService Query
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+<PageTitle>Accrued charges and exposure — Claimline</PageTitle>
+
+<div class="page-header no-print">
+    <div>
+        <h1 class="page-title">Accrued charges and exposure</h1>
+        <p class="page-subtitle">@(_report is null ? "Open claims exposure" : $"As of {Formats.Date(_report.AsOf)} · Live R8 charges for open claims")</p>
+    </div>
+    <div class="page-actions">
+        <RadzenButton Text="Back to reports" Icon="arrow_back" ButtonStyle="ButtonStyle.Light" Click="@(() => Navigation.NavigateTo("/reports"))" />
+        <RadzenButton Text="Print" Icon="print" ButtonStyle="ButtonStyle.Secondary" Click="PrintAsync" />
+        <a class="report-export" href="/reports/exposure/export">Export CSV</a>
+    </div>
+</div>
+
+@if (_loading)
+{
+    <div class="actions-row" role="status" aria-live="polite">
+        <RadzenProgressBarCircular ShowValue="false" Size="ProgressBarCircularSize.Small" />
+        <span>Loading report…</span>
+    </div>
+}
+else if (_error is not null)
+{
+    <RadzenAlert AlertStyle="AlertStyle.Danger" AllowClose="false">@_error</RadzenAlert>
+}
+else if (_report is not null)
+{
+    <div class="stat-grid">
+        <RadzenCard class="stat-card">
+            <p class="stat-label">Open claims</p>
+            <p class="stat-value">@_report.OpenClaims</p>
+        </RadzenCard>
+        <RadzenCard class="stat-card">
+            <p class="stat-label">Open hires</p>
+            <p class="stat-value">@_report.OpenHires</p>
+        </RadzenCard>
+        <RadzenCard class="stat-card">
+            <p class="stat-label">Accrued charges</p>
+            <p class="stat-value">@Formats.Money(_report.AccruedCharges)</p>
+            <span class="muted small">Across open claims</span>
+        </RadzenCard>
+        <RadzenCard class="stat-card">
+            <p class="stat-label">Open-hire daily run-rate</p>
+            <p class="stat-value">@Formats.Money(_report.DailyRunRate)</p>
+            <span class="muted small">Per day while open hires continue</span>
+        </RadzenCard>
+        <RadzenCard class="stat-card">
+            <p class="stat-label">Closed claims charges</p>
+            <p class="stat-value">@Formats.Money(_report.ClosedClaimsCharges)</p>
+            <span class="muted small">Invoiced and rejected claims</span>
+        </RadzenCard>
+    </div>
+
+    <div class="card-stack">
+        <RadzenCard>
+            <h2 class="section-title">By claim status</h2>
+            <RadzenDataGrid TItem="ExposureBreakdownRow" Data="_report.ByStatus" AllowSorting="true" AllowPaging="false"
+                            AllowColumnResize="true" Responsive="true" class="report-grid-table">
+                <Columns>
+                    <RadzenDataGridColumn TItem="ExposureBreakdownRow" Property="Label" Title="Status" Sortable="true" />
+                    <RadzenDataGridColumn TItem="ExposureBreakdownRow" Property="OpenClaims" Title="Open claims" Sortable="true" Width="130px" />
+                    <RadzenDataGridColumn TItem="ExposureBreakdownRow" Property="OpenHires" Title="Open hires" Sortable="true" Width="120px" />
+                    <RadzenDataGridColumn TItem="ExposureBreakdownRow" Property="AccruedCharges" Title="Accrued charges" Sortable="true" Width="150px">
+                        <Template Context="row">@Formats.Money(row.AccruedCharges)</Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="ExposureBreakdownRow" Property="DailyRunRate" Title="Daily run-rate" Sortable="true" Width="150px">
+                        <Template Context="row">@Formats.Money(row.DailyRunRate)</Template>
+                    </RadzenDataGridColumn>
+                </Columns>
+            </RadzenDataGrid>
+        </RadzenCard>
+
+        <RadzenCard>
+            <h2 class="section-title">By driver licensing authority</h2>
+            <RadzenDataGrid TItem="ExposureBreakdownRow" Data="_report.ByAuthority" AllowSorting="true" AllowPaging="false"
+                            AllowColumnResize="true" Responsive="true" class="report-grid-table">
+                <Columns>
+                    <RadzenDataGridColumn TItem="ExposureBreakdownRow" Property="Label" Title="Authority" Sortable="true" />
+                    <RadzenDataGridColumn TItem="ExposureBreakdownRow" Property="OpenClaims" Title="Open claims" Sortable="true" Width="130px" />
+                    <RadzenDataGridColumn TItem="ExposureBreakdownRow" Property="OpenHires" Title="Open hires" Sortable="true" Width="120px" />
+                    <RadzenDataGridColumn TItem="ExposureBreakdownRow" Property="AccruedCharges" Title="Accrued charges" Sortable="true" Width="150px">
+                        <Template Context="row">@Formats.Money(row.AccruedCharges)</Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="ExposureBreakdownRow" Property="DailyRunRate" Title="Daily run-rate" Sortable="true" Width="150px">
+                        <Template Context="row">@Formats.Money(row.DailyRunRate)</Template>
+                    </RadzenDataGridColumn>
+                </Columns>
+            </RadzenDataGrid>
+        </RadzenCard>
+
+        <RadzenCard>
+            <h2 class="section-title">By insurer</h2>
+            @if (_report.ByInsurer.Count == 0)
+            {
+                <div class="empty-state">
+                    <strong>No open claims.</strong>
+                    <span>Open claims appear here once a claim has been created.</span>
+                    <a class="claimlink" href="/claims/new">Create a new claim</a>
+                </div>
+            }
+            else
+            {
+                <RadzenDataGrid TItem="ExposureBreakdownRow" Data="_report.ByInsurer" AllowSorting="true" AllowPaging="false"
+                                AllowColumnResize="true" Responsive="true" class="report-grid-table">
+                    <Columns>
+                        <RadzenDataGridColumn TItem="ExposureBreakdownRow" Property="Label" Title="Insurer" Sortable="true" />
+                        <RadzenDataGridColumn TItem="ExposureBreakdownRow" Property="OpenClaims" Title="Open claims" Sortable="true" Width="130px" />
+                        <RadzenDataGridColumn TItem="ExposureBreakdownRow" Property="OpenHires" Title="Open hires" Sortable="true" Width="120px" />
+                        <RadzenDataGridColumn TItem="ExposureBreakdownRow" Property="AccruedCharges" Title="Accrued charges" Sortable="true" Width="150px">
+                            <Template Context="row">@Formats.Money(row.AccruedCharges)</Template>
+                        </RadzenDataGridColumn>
+                        <RadzenDataGridColumn TItem="ExposureBreakdownRow" Property="DailyRunRate" Title="Daily run-rate" Sortable="true" Width="150px">
+                            <Template Context="row">@Formats.Money(row.DailyRunRate)</Template>
+                        </RadzenDataGridColumn>
+                    </Columns>
+                </RadzenDataGrid>
+            }
+        </RadzenCard>
+    </div>
+}
+
+@code {
+    private ExposureReport? _report;
+    private bool _loading = true;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _report = await Query.GetExposureAsync();
+        }
+        catch (Exception ex)
+        {
+            _error = $"Could not load the exposure report: {ex.Message}";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private Task PrintAsync() => JS.InvokeVoidAsync("window.print").AsTask();
+}

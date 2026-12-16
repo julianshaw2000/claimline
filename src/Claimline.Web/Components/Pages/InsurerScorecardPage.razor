@@ -1,0 +1,122 @@
+@page "/reports/insurers"
+@inject ReportQueryService Query
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+<PageTitle>Insurer scorecard — Claimline</PageTitle>
+
+<div class="page-header no-print">
+    <div>
+        <h1 class="page-title">Insurer scorecard</h1>
+        <p class="page-subtitle">@(_report is null ? "Performance by third-party insurer" : $"As of {Formats.Date(_report.AsOf)} · Performance by third-party insurer")</p>
+    </div>
+    <div class="page-actions">
+        <RadzenButton Text="Back to reports" Icon="arrow_back" ButtonStyle="ButtonStyle.Light" Click="@(() => Navigation.NavigateTo("/reports"))" />
+        <RadzenButton Text="Print" Icon="print" ButtonStyle="ButtonStyle.Secondary" Click="PrintAsync" />
+        <a class="report-export" href="/reports/insurers/export">Export CSV</a>
+    </div>
+</div>
+
+@if (_loading)
+{
+    <div class="actions-row" role="status" aria-live="polite">
+        <RadzenProgressBarCircular ShowValue="false" Size="ProgressBarCircularSize.Small" />
+        <span>Loading report…</span>
+    </div>
+}
+else if (_error is not null)
+{
+    <RadzenAlert AlertStyle="AlertStyle.Danger" AllowClose="false">@_error</RadzenAlert>
+}
+else if (_report is not null)
+{
+    <div class="stat-grid">
+        <RadzenCard class="stat-card">
+            <p class="stat-label">Insurers</p>
+            <p class="stat-value">@_report.Rows.Count</p>
+        </RadzenCard>
+        <RadzenCard class="stat-card">
+            <p class="stat-label">Claims covered</p>
+            <p class="stat-value">@_report.Rows.Sum(r => r.ClaimCount)</p>
+        </RadzenCard>
+        <RadzenCard class="stat-card">
+            <p class="stat-label">Exception claims</p>
+            <p class="stat-value">@_report.Rows.Sum(r => r.Exceptions)</p>
+        </RadzenCard>
+        <RadzenCard class="stat-card">
+            <p class="stat-label">Awaiting payment pack</p>
+            <p class="stat-value">@_report.Rows.Sum(r => r.AwaitingPaymentPack)</p>
+        </RadzenCard>
+    </div>
+
+    @if (_report.Rows.Count == 0)
+    {
+        <RadzenCard>
+            <div class="empty-state">
+                <strong>No claims yet.</strong>
+                <span>Insurers appear here once claims have been created against them.</span>
+                <a class="claimlink" href="/claims/new">Create a new claim</a>
+            </div>
+        </RadzenCard>
+    }
+    else
+    {
+        <RadzenDataGrid TItem="InsurerScorecardRow" Data="_report.Rows" AllowSorting="true" AllowPaging="false"
+                        AllowColumnResize="true" Responsive="true" class="report-grid-table">
+            <Columns>
+                <RadzenDataGridColumn TItem="InsurerScorecardRow" Property="Insurer" Title="Insurer" Sortable="true" Width="195px">
+                    <Template Context="row">
+                        <a class="claimlink" href="@($"/claims?search={Uri.EscapeDataString(row.Insurer)}")">@row.Insurer</a>
+                    </Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="InsurerScorecardRow" Property="ClaimCount" Title="Claims" Sortable="true" Width="85px" />
+                <RadzenDataGridColumn TItem="InsurerScorecardRow" Property="OpenClaims" Title="Open" Sortable="true" Width="85px" />
+                <RadzenDataGridColumn TItem="InsurerScorecardRow" Property="ClosedClaims" Title="Closed" Sortable="true" Width="85px" />
+                <RadzenDataGridColumn TItem="InsurerScorecardRow" Property="Accepted" Title="Accepted" Sortable="true" Width="100px" />
+                <RadzenDataGridColumn TItem="InsurerScorecardRow" Property="Rejected" Title="Rejected" Sortable="true" Width="100px" />
+                <RadzenDataGridColumn TItem="InsurerScorecardRow" Property="Pending" Title="Pending" Sortable="true" Width="95px" />
+                <RadzenDataGridColumn TItem="InsurerScorecardRow" Property="AcceptanceRate" Title="Acceptance" Sortable="true" Width="115px">
+                    <Template Context="row">@row.AcceptanceRate.ToString("0.0")%</Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="InsurerScorecardRow" Property="AverageHireDays" Title="Avg hire days" Sortable="true" Width="125px">
+                    <Template Context="row">@row.AverageHireDays.ToString("0.0")</Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="InsurerScorecardRow" Property="AccruedCharges" Title="Accrued charges" Sortable="true" Width="145px">
+                    <Template Context="row">@Formats.Money(row.AccruedCharges)</Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="InsurerScorecardRow" Property="ClosedClaimsCharges" Title="Closed charges" Sortable="true" Width="140px">
+                    <Template Context="row">@Formats.Money(row.ClosedClaimsCharges)</Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="InsurerScorecardRow" Property="Exceptions" Title="Exceptions" Sortable="true" Width="110px" />
+                <RadzenDataGridColumn TItem="InsurerScorecardRow" Property="ExceptionRate" Title="Exception rate" Sortable="true" Width="125px">
+                    <Template Context="row">@row.ExceptionRate.ToString("0.0")%</Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="InsurerScorecardRow" Property="AwaitingPaymentPack" Title="Awaiting pack" Sortable="true" Width="125px" />
+            </Columns>
+        </RadzenDataGrid>
+    }
+}
+
+@code {
+    private InsurerScorecardReport? _report;
+    private bool _loading = true;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _report = await Query.GetInsurerScorecardAsync();
+        }
+        catch (Exception ex)
+        {
+            _error = $"Could not load the insurer scorecard: {ex.Message}";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private Task PrintAsync() => JS.InvokeVoidAsync("window.print").AsTask();
+}

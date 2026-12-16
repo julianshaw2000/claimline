@@ -81,6 +81,15 @@
 }
 
 @code {
+    [SupplyParameterFromQuery(Name = "status")]
+    public string? StatusQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "liability")]
+    public string? LiabilityQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "search")]
+    public string? SearchQuery { get; set; }
+
     private RadzenDataGrid<ClaimListItem>? _grid;
     private IList<ClaimListItem>? _items;
     private int _count;
@@ -95,6 +104,24 @@
 
     private readonly List<Option<LiabilityStatus?>> _liabilityOptions =
         [new Option<LiabilityStatus?>("All liabilities", null), .. Enum.GetValues<LiabilityStatus>().Select(s => new Option<LiabilityStatus?>(s.ToDisplayText(), s))];
+
+    protected override void OnInitialized()
+    {
+        if (Enum.TryParse<ClaimStatus>(StatusQuery, ignoreCase: true, out var status) && Enum.IsDefined(status))
+        {
+            _status = status;
+        }
+
+        if (Enum.TryParse<LiabilityStatus>(LiabilityQuery, ignoreCase: true, out var liability) && Enum.IsDefined(liability))
+        {
+            _liability = liability;
+        }
+
+        if (!string.IsNullOrWhiteSpace(SearchQuery))
+        {
+            _search = SearchQuery;
+        }
+    }
 
     private async Task LoadData(LoadDataArgs args)
     {
