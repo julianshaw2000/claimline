@@ -44,7 +44,7 @@ if (string.IsNullOrWhiteSpace(connectionString))
         "Connection string 'Default' is not configured. Set ConnectionStrings__Default (or ConnectionStrings:Default in appsettings.Development.json).");
 }
 
-builder.Services.AddDbContextFactory<ClaimlineDbContext>(options => options.UseSqlServer(connectionString));
+builder.Services.AddDbContextFactory<ClaimlineDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IClaimExtractor, DemoClaimExtractor>();
 builder.Services.AddScoped<ClaimQueryService>();

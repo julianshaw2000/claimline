@@ -7,7 +7,7 @@ A demo web app for taxi credit hire claims. It takes one claim from first call t
 2. Stack
 .NET 10, C#, Blazor Web App with interactive server rendering
 Radzen Blazor components only for UI (no other component or CSS library)
-EF Core with SQL Server, code-first migrations
+EF Core with PostgreSQL (Npgsql), code-first migrations
 xUnit for tests
 Docker; hosted on Render
 3. Solution layout
@@ -99,7 +99,9 @@ About 30 claims (30) across every status, 12 vehicles across 3 licensing authori
 Cover R1 to R8 and R10 in Claimline.Tests (Core only), including boundaries: same-day hire is 1 day, adjacent hires do not overlap, plate expiring on the start date is still valid, and day 14 versus 15 and 28 versus 29. Also test the deterministic extractor. Write the tests before the implementation. R9 is Data-layer behaviour and is verified through the running app walkthrough.
 
 10. Hosting
-Add a multi-stage Dockerfile using the .NET 10 SDK and ASP.NET images, a compose.yaml for local SQL Server (SA password supplied through environment/.env, never committed), a render.yaml matching the YAML below, and a README. Apply migrations at startup with retry/back-off so a slow-starting database does not crash-loop the app. No secrets in the repository: local dev uses user-secrets or environment variables, Render uses `sync: false` values.
+Add a multi-stage Dockerfile using the .NET 10 SDK and ASP.NET images, a compose.yaml for local PostgreSQL (password supplied through environment/.env, never committed), a render.yaml matching the YAML below, and a README. Apply migrations at startup with retry/back-off so a slow-starting database does not crash-loop the app. No secrets in the repository: local dev uses user-secrets or environment variables, Render uses `sync: false` values.
+
+Approved deviation: the original specification used SQL Server with a Render private-service database. SQL Server could not start in Render's container (`sqlservr: Operation not permitted`), so the database is PostgreSQL via Npgsql, hosted externally on Neon Free. Local development uses the PostgreSQL Docker image.
 
 yaml
 services:
@@ -118,26 +120,8 @@ services:
         sync: false
       - key: Demo__Password
         sync: false
-  - type: pserv
-    name: claimline-db
-    runtime: image
-    image:
-      url: mcr.microsoft.com/mssql/server:2022-latest
-    plan: standard
-    region: frankfurt
-    disk:
-      name: sqldata
-      mountPath: /var/opt/mssql
-      sizeGB: 10
-    envVars:
-      - key: ACCEPT_EULA
-        value: "Y"
-      - key: MSSQL_PID
-        value: Express
-      - key: MSSQL_SA_PASSWORD
-        sync: false
 
-The connection string uses the database service's internal address from the Render dashboard, with TrustServerCertificate=True. SQL Server on a Render disk is untested; if it fails on file permissions, point the connection string at Azure SQL instead.
+The connection string is the Neon PostgreSQL URI (including `sslmode=require`), set in the Render dashboard; credentials never go in the repository.
 
 11. Milestones
 

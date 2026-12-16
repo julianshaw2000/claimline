@@ -90,7 +90,7 @@ public sealed class ClaimlineDbContextFactory : IDesignTimeDbContextFactory<Clai
     public ClaimlineDbContext CreateDbContext(string[] args)
     {
         var options = new DbContextOptionsBuilder<ClaimlineDbContext>()
-            .UseSqlServer("Server=localhost;Database=ClaimlineDesignTime;Trusted_Connection=True;TrustServerCertificate=True")
+            .UseNpgsql("Host=localhost;Database=ClaimlineDesignTime;Username=claimline;Password=design")
             .Options;
         return new ClaimlineDbContext(options);
     }

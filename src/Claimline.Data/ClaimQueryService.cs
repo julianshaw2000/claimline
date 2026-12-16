@@ -14,12 +14,12 @@ public sealed class ClaimQueryService(IDbContextFactory<ClaimlineDbContext> fact
 
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
-            var term = request.Search.Trim();
+            var term = request.Search.Trim().ToLower();
             query = query.Where(c =>
-                c.Reference.Contains(term) ||
-                c.Driver.Name.Contains(term) ||
-                c.ThirdPartyInsurer.Contains(term) ||
-                c.AccidentLocation.Contains(term));
+                c.Reference.ToLower().Contains(term) ||
+                c.Driver.Name.ToLower().Contains(term) ||
+                c.ThirdPartyInsurer.ToLower().Contains(term) ||
+                c.AccidentLocation.ToLower().Contains(term));
         }
 
         if (request.Status is ClaimStatus status)

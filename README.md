@@ -8,7 +8,7 @@ The full specification is in [spec.md](spec.md).
 
 - .NET 10, C#, Blazor Web App with interactive server rendering
 - Radzen Blazor components (material3 theme, light and dark appearance)
-- EF Core with SQL Server, code-first migrations
+- EF Core with PostgreSQL (Npgsql), code-first migrations
 - xUnit tests for `Claimline.Core`
 - Docker and Render configuration
 
@@ -25,22 +25,18 @@ The full specification is in [spec.md](spec.md).
 
 ### 1. Database
 
-The development settings connect to a local SQL Server Express instance with Windows authentication:
-
-```
-Server=.\SQLEXPRESS;Database=Claimline;Trusted_Connection=True;TrustServerCertificate=True
-```
-
-You can change `ConnectionStrings:Default` in `src/Claimline.Web/appsettings.Development.json`, or override it with the `ConnectionStrings__Default` environment variable.
-
-To use the Docker SQL Server instead:
+The app requires a PostgreSQL connection string in `ConnectionStrings:Default` (or the `ConnectionStrings__Default` environment variable). For local development, start the Docker PostgreSQL database:
 
 ```bash
-cp .env.example .env          # edit MSSQL_SA_PASSWORD (never commit .env)
+cp .env.example .env          # edit POSTGRES_PASSWORD (never commit .env)
 docker compose up -d db
 ```
 
-Then set `ConnectionStrings__Default` to the Docker connection string shown in `.env.example`.
+Then store the matching connection string in user-secrets (nothing is committed):
+
+```bash
+dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=15433;Database=Claimline;Username=claimline;Password=choose-a-local-password" --project src/Claimline.Web
+```
 
 Migrations and the demo seed run automatically at startup. The seed runs only when the `Claims` table is empty. Startup retries the database connection with back-off so a slow-starting database does not crash the app.
 
@@ -116,10 +112,10 @@ dotnet test
 ## Hosting on Render
 
 - `Dockerfile` is a multi-stage build using the .NET 10 SDK and ASP.NET images.
-- `render.yaml` defines `claimline-web` and the private SQL Server service `claimline-db` (same configuration as spec.md section 10).
+- `render.yaml` defines the single `claimline-web` Docker web service; the database lives externally on Neon (PostgreSQL free plan: 1 GB storage, 100 CU-hours/month, scales to zero after 5 minutes idle).
+- Create a Neon project in a region close to `frankfurt` (for example `aws-eu-central-1`), copy its pooled or direct connection string (with `sslmode=require`), and set it as `ConnectionStrings__Default` on the Render service.
 - Environment variables `ConnectionStrings__Default` and `Demo__Password` are marked `sync: false` and must be set in the Render dashboard. Never commit them.
-- Set the connection string to the database service's internal address with `TrustServerCertificate=True`. SQL Server on a Render disk is untested; if it fails on file permissions, point the connection string at Azure SQL instead.
-- `/health` is open (returns `ok`) for the Render health check. Migrations and seeding run at startup.
+- `/health` is open (returns `ok`) for the Render health check. Migrations and seeding run at startup. Startup retries handle a Neon cold start.
 
 ## Notes on implementation choices
 

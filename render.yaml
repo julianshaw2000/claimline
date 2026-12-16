@@ -14,21 +14,3 @@ services:
         sync: false
       - key: Demo__Password
         sync: false
-  - type: pserv
-    name: claimline-db
-    runtime: image
-    image:
-      url: mcr.microsoft.com/mssql/server:2022-latest
-    plan: standard
-    region: frankfurt
-    disk:
-      name: sqldata
-      mountPath: /var/opt/mssql
-      sizeGB: 10
-    envVars:
-      - key: ACCEPT_EULA
-        value: "Y"
-      - key: MSSQL_PID
-        value: Express
-      - key: MSSQL_SA_PASSWORD
-        sync: false

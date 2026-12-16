@@ -1,20 +1,20 @@
 services:
   db:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+    image: postgres:18-alpine
     environment:
-      ACCEPT_EULA: "Y"
-      MSSQL_PID: Express
-      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in a local .env file (see .env.example)}"
+      POSTGRES_DB: Claimline
+      POSTGRES_USER: claimline
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in a local .env file (see .env.example)}"
     ports:
-      - "1433:1433"
+      - "15433:5432"
     volumes:
-      - claimline-sqldata:/var/opt/mssql
+      - claimline-pgdata:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' || exit 1"]
-      interval: 10s
+      test: ["CMD-SHELL", "pg_isready -U claimline -d Claimline"]
+      interval: 5s
       timeout: 5s
       retries: 12
-      start_period: 20s
+      start_period: 5s
 
 volumes:
-  claimline-sqldata:
+  claimline-pgdata:
