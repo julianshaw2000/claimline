@@ -10,7 +10,10 @@ COPY src/Claimline.Web/Claimline.Web.csproj src/Claimline.Web/
 RUN dotnet restore src/Claimline.Web/Claimline.Web.csproj
 
 COPY src/ src/
-RUN dotnet publish src/Claimline.Web/Claimline.Web.csproj -c Release -o /app/publish --no-restore /p:UseAppHost=false
+RUN dotnet publish src/Claimline.Web/Claimline.Web.csproj -c Release -o /app/publish --no-restore /p:UseAppHost=false && \
+    mkdir -p /app/publish/wwwroot/_framework && \
+    find /root/.nuget/packages/microsoft.aspnetcore.app.internal.assets -type f \( -name 'blazor.web.js' -o -name 'blazor.server.js' \) -exec cp -f {} /app/publish/wwwroot/_framework/ \; && \
+    test -s /app/publish/wwwroot/_framework/blazor.web.js
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
