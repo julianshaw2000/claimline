@@ -29,7 +29,7 @@
         </div>
         <RadzenPanelMenu>
             <RadzenPanelMenuItem Text="Dashboard" Icon="dashboard" Path="/" Match="NavLinkMatch.All" />
-            <RadzenPanelMenuItem Text="Claims" Icon="assignment" Path="/claims" Match="NavLinkMatch.Prefix" />
+            <RadzenPanelMenuItem Text="Claims" Icon="assignment" Path="/claims" Match="NavLinkMatch.All" Selected="@IsClaimsSectionSelected()" />
             <RadzenPanelMenuItem Text="New claim" Icon="add_circle_outline" Path="/claims/new" Match="NavLinkMatch.All" />
             <RadzenPanelMenuItem Text="Fleet" Icon="directions_car" Path="/fleet" Match="NavLinkMatch.All" />
             <RadzenPanelMenuItem Text="Fleet calendar" Icon="calendar_month" Path="/fleet/calendar" Match="NavLinkMatch.All" />
@@ -58,6 +58,19 @@
     }
 
     private void ToggleSidebar() => _sidebarExpanded = !_sidebarExpanded;
+
+    private bool IsClaimsSectionSelected()
+    {
+        var relative = Navigation.ToBaseRelativePath(Navigation.Uri);
+        var queryIndex = relative.IndexOf('?');
+        if (queryIndex >= 0)
+        {
+            relative = relative[..queryIndex];
+        }
+
+        var path = relative.Trim('/').ToLowerInvariant();
+        return path == "claims" || (path.StartsWith("claims/", StringComparison.Ordinal) && !path.Equals("claims/new", StringComparison.Ordinal));
+    }
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
