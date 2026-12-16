@@ -113,7 +113,7 @@ dotnet test
 
 - `Dockerfile` is a multi-stage build using the .NET 10 SDK and ASP.NET images.
 - `render.yaml` defines the single `claimline-web` Docker web service; the database lives externally on Neon (PostgreSQL free plan: 1 GB storage, 100 CU-hours/month, scales to zero after 5 minutes idle).
-- Create a Neon project in a region close to `frankfurt` (for example `aws-eu-central-1`), copy its pooled or direct connection string (with `sslmode=require`), and set it as `ConnectionStrings__Default` on the Render service.
+- Create a Neon project in a region close to `frankfurt` (for example `aws-eu-central-1`) and convert its URI to Npgsql keyword format, for example `Host=ep-xxx.eu-central-1.aws.neon.tech;Port=5432;Database=claimline;Username=claimline;Password=...;SSL Mode=Require`. Set that as `ConnectionStrings__Default` on the Render service. Npgsql does not accept the `postgresql://` URI directly.
 - Environment variables `ConnectionStrings__Default` and `Demo__Password` are marked `sync: false` and must be set in the Render dashboard. Never commit them.
 - `/health` is open (returns `ok`) for the Render health check. Migrations and seeding run at startup. Startup retries handle a Neon cold start.
 

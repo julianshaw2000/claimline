@@ -121,7 +121,7 @@ services:
       - key: Demo__Password
         sync: false
 
-The connection string is the Neon PostgreSQL URI (including `sslmode=require`), set in the Render dashboard; credentials never go in the repository.
+The connection string is the Neon PostgreSQL connection string in Npgsql keyword format (`Host=...;Port=5432;Database=...;Username=...;Password=...;SSL Mode=Require`), set in the Render dashboard; credentials never go in the repository.
 
 11. Milestones
 
