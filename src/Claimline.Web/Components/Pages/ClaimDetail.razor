@@ -152,7 +152,7 @@ else
                                     <div class="field">
                                         <label for="expected-repair">Expected repair date</label>
                                         <RadzenDatePicker TValue="DateTime?" id="expected-repair" @bind-Value="_expectedRepairDate"
-                                                          DateFormat="dd/MM/yyyy" AllowClear="true" Min="@UiFormat.ToDateTime(_today)" />
+                                                          DateFormat="dd/MM/yyyy" AllowClear="true" />
                                     </div>
                                 </div>
                                 @if (_repairError is not null)

@@ -56,11 +56,13 @@ public sealed class ClaimService(IDbContextFactory<ClaimlineDbContext> factory, 
             RepairStatus = RepairStatus.NotReported,
         };
         AddEvent(claim, now, "Claim created");
+        var taskDue = today.AddDays(3);
         claim.Tasks.Add(new ClaimTask
         {
             Title = "Chase liability",
-            DueDate = today.AddDays(3),
+            DueDate = taskDue,
         });
+        AddEvent(claim, now, $"Task added: Chase liability (due {Formats.Date(taskDue)})");
 
         db.Claims.Add(claim);
         await db.SaveChangesAsync(ct);
@@ -129,6 +131,16 @@ public sealed class ClaimService(IDbContextFactory<ClaimlineDbContext> factory, 
         if (!check.IsSuccess)
         {
             return check;
+        }
+
+        var today = Today;
+        foreach (var openHire in claim.Hires.Where(h => h.EndDate is null))
+        {
+            var endDate = ClaimWorkflow.HireEndDateOnRejection(openHire, today);
+            openHire.EndDate = endDate;
+            var days = HireCalculator.HireDays(openHire, today);
+            var charge = HireCalculator.Charge(openHire, today);
+            AddEvent(claim, Now, $"Hire ended on {Formats.Date(endDate)} — {days} day{(days == 1 ? string.Empty : "s")}, charge {Formats.Money(charge)}");
         }
 
         claim.Status = ClaimStatus.Rejected;

@@ -172,7 +172,7 @@ public sealed class DbInitializer(
         AddTask(c9, "Chase liability", today.AddDays(3));
 
         // 10: Liability review, liability accepted, open hire allocated but status not yet moved to On hire
-        var vehicleFor10 = vehicles[8]; // WM42 KKK, Westmere
+        var vehicleFor10 = vehicles[8]; // WM41 JJJ, Westmere
         var c10 = AddClaim(10, ClaimStatus.LiabilityReview, LiabilityStatus.Accepted, LicensingAuthority.Westmere, 12, RepairStatus.InRepair, 4);
         AddEvent(c10, Ago(10), "Claim created");
         AddEvent(c10, Ago(9), "Status changed from New to Liability review");
@@ -214,7 +214,8 @@ public sealed class DbInitializer(
         AddOnHireClaim(13, vehicles[0], 35, RepairStatus.Booked, 3);    // Alert — 36 days today
         AddOnHireClaim(14, vehicles[1], 20, RepairStatus.InRepair, 5);  // Warning — 21 days today
         AddOnHireClaim(15, vehicles[2], 5, RepairStatus.InRepair, 2);   // 6 days today
-        AddOnHireClaim(16, vehicles[3], 1, RepairStatus.NotReported, null); // 2 days today
+        // Claim 16 uses WM42 KKK rather than NB24 DDD, whose plate is already expired (R5).
+        AddOnHireClaim(16, vehicles[9], 1, RepairStatus.NotReported, null); // 2 days today
         AddOnHireClaim(17, vehicles[4], 12, RepairStatus.Booked, 7);    // 13 days today
         AddOnHireClaim(18, vehicles[5], 8, RepairStatus.Complete, null); // 9 days today
         AddOnHireClaim(19, vehicles[6], 2, RepairStatus.NotReported, null); // 3 days today
@@ -255,10 +256,10 @@ public sealed class DbInitializer(
             AddTask(claim, "Chase liability", start.AddDays(-2), start.AddDays(-1));
         }
 
-        AddClosedHireClaim(21, vehicles[9], 120, 6, invoiced: false, RepairStatus.Complete);   // NB24 DDD (expired plate)
+        AddClosedHireClaim(21, vehicles[9], 120, 6, invoiced: false, RepairStatus.Complete);   // WM42 KKK
         AddClosedHireClaim(22, vehicles[10], 110, 7, invoiced: false, RepairStatus.Complete);  // WM43 LLL
         AddClosedHireClaim(23, vehicles[11], 100, 11, invoiced: false, RepairStatus.Complete); // WM44 MMM
-        AddClosedHireClaim(24, vehicles[9], 90, 11, invoiced: false, RepairStatus.Complete);   // NB24 DDD
+        AddClosedHireClaim(24, vehicles[9], 90, 11, invoiced: false, RepairStatus.Complete);   // WM42 KKK
         AddClosedHireClaim(25, vehicles[10], 80, 11, invoiced: false, RepairStatus.InRepair);  // WM43 LLL
 
         AddClosedHireClaim(26, vehicles[11], 70, 13, invoiced: true, RepairStatus.Complete);   // WM44 MMM

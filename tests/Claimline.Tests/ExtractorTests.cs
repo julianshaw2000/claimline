@@ -114,11 +114,13 @@ public class ExtractorTests
     }
 
     [Fact]
-    public void Validation_rejects_repair_details_in_the_past()
+    public void Repair_details_can_be_updated_on_any_claim_and_date()
     {
-        Assert.False(ClaimRules.CanUpdateRepair(MakeClaim(ClaimStatus.HireEnded), RepairStatus.Booked, Today.AddDays(-1), Today).IsSuccess);
+        Assert.True(ClaimRules.CanUpdateRepair(MakeClaim(ClaimStatus.HireEnded), RepairStatus.Booked, Today.AddDays(-1), Today).IsSuccess);
         Assert.True(ClaimRules.CanUpdateRepair(MakeClaim(ClaimStatus.New), RepairStatus.Booked, Today, Today).IsSuccess);
         Assert.True(ClaimRules.CanUpdateRepair(MakeClaim(ClaimStatus.New), RepairStatus.NotReported, null, Today).IsSuccess);
+        Assert.True(ClaimRules.CanUpdateRepair(MakeClaim(ClaimStatus.Invoiced), RepairStatus.Complete, Today, Today).IsSuccess);
+        Assert.True(ClaimRules.CanUpdateRepair(MakeClaim(ClaimStatus.Rejected), RepairStatus.Complete, Today, Today).IsSuccess);
     }
 
     private static Claim MakeClaim(ClaimStatus status) => new()

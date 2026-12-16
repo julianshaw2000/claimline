@@ -417,6 +417,19 @@ public class RulesTests
     }
 
     [Fact]
+    public void Rejecting_a_claim_closes_an_open_hire_on_today_or_its_start_if_future()
+    {
+        var openHire = MakeHire(Today.AddDays(-3), null);
+        Assert.Equal(Today, ClaimWorkflow.HireEndDateOnRejection(openHire, Today));
+
+        var futureHire = MakeHire(Today.AddDays(3), null);
+        Assert.Equal(Today.AddDays(3), ClaimWorkflow.HireEndDateOnRejection(futureHire, Today));
+
+        var closedHire = MakeHire(Today.AddDays(-5), Today.AddDays(-2));
+        Assert.Equal(Today.AddDays(-2), ClaimWorkflow.HireEndDateOnRejection(closedHire, Today));
+    }
+
+    [Fact]
     public void Claim_open_definition_excludes_invoiced_and_rejected()
     {
         Assert.True(ClaimWorkflow.IsOpen(MakeClaim(ClaimStatus.New)));

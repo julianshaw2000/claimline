@@ -184,6 +184,13 @@ public static class ClaimWorkflow
         return OperationResult.Ok();
     }
 
+    /// <summary>
+    /// Rejecting a claim is final, so any open hire on it must be closed as part of the rejection.
+    /// The hire ends today, or on its start date if that start is still in the future.
+    /// </summary>
+    public static DateOnly HireEndDateOnRejection(Hire hire, DateOnly today) =>
+        hire.EndDate ?? (hire.StartDate > today ? hire.StartDate : today);
+
     public static OperationResult CanEndHire(Claim claim, Hire hire, DateOnly endDate, DateOnly today)
     {
         if (claim.Status != ClaimStatus.OnHire)
@@ -217,20 +224,8 @@ public static class ClaimRules
             ? OperationResult.Ok()
             : OperationResult.Fail("Only a claim with status Hire ended can be marked as invoiced.");
 
-    public static OperationResult CanUpdateRepair(Claim claim, RepairStatus repairStatus, DateOnly? expectedDate, DateOnly today)
-    {
-        if (claim.Status is ClaimStatus.Invoiced or ClaimStatus.Rejected)
-        {
-            return OperationResult.Fail("Repair tracking cannot be changed on a closed claim.");
-        }
-
-        if (expectedDate is DateOnly date && date < today)
-        {
-            return OperationResult.Fail("The expected repair date cannot be in the past.");
-        }
-
-        return OperationResult.Ok();
-    }
+    public static OperationResult CanUpdateRepair(Claim claim, RepairStatus repairStatus, DateOnly? expectedDate, DateOnly today) =>
+        OperationResult.Ok();
 }
 
 public static class AllocationRules
