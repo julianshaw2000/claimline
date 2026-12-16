@@ -1,0 +1,245 @@
+@page "/claims/{Id:int}/payment-pack"
+@inject ClaimQueryService Query
+@inject ClaimService Service
+@inject TimeProvider TimeProvider
+@inject NavigationManager Navigation
+@inject NotificationService Notification
+@inject DialogService Dialog
+@inject IJSRuntime JS
+
+<PageTitle>Payment pack — Claimline</PageTitle>
+
+@if (_loading)
+{
+    <div class="actions-row" role="status" aria-live="polite">
+        <RadzenProgressBarCircular ShowValue="false" Size="ProgressBarCircularSize.Small" />
+        <span>Loading payment pack…</span>
+    </div>
+}
+else if (_loadError is not null)
+{
+    <RadzenAlert AlertStyle="AlertStyle.Danger" AllowClose="false">@_loadError</RadzenAlert>
+}
+else if (_claim is null)
+{
+    <RadzenCard>
+        <div class="empty-state">
+            <strong>Claim not found</strong>
+            <span>Check the claim reference and try again.</span>
+            <a class="claimlink" href="/claims">Back to claims</a>
+        </div>
+    </RadzenCard>
+}
+else
+{
+    <div class="page-header no-print">
+        <div>
+            <h1 class="page-title">Payment pack</h1>
+            <p class="page-subtitle">@_claim.Reference · @_claim.Driver.Name</p>
+        </div>
+        <div class="page-actions">
+            <RadzenButton Text="Back to claim" Icon="arrow_back" ButtonStyle="ButtonStyle.Light" Click="@(() => Navigation.NavigateTo($"/claims/{Id}"))" />
+            <RadzenButton Text="Print" Icon="print" ButtonStyle="ButtonStyle.Secondary" Click="PrintAsync" />
+            @if (_claim.Status == ClaimStatus.HireEnded)
+            {
+                <RadzenButton Text="Mark as issued" Icon="task_alt" ButtonStyle="ButtonStyle.Primary"
+                              Click="MarkIssuedAsync" IsBusy="_saving" BusyText="Saving…" Disabled="_saving" />
+            }
+        </div>
+    </div>
+
+    @if (_actionError is not null)
+    {
+        <RadzenAlert AlertStyle="AlertStyle.Danger" AllowClose="false" class="no-print inline-note">@_actionError</RadzenAlert>
+    }
+
+    @if (_claim.Status == ClaimStatus.Invoiced)
+    {
+        <RadzenAlert AlertStyle="AlertStyle.Success" AllowClose="false" class="no-print inline-note">Payment pack issued. This claim is now Invoiced.</RadzenAlert>
+    }
+    else if (_claim.Status != ClaimStatus.HireEnded)
+    {
+        <RadzenAlert AlertStyle="AlertStyle.Info" AllowClose="false" class="no-print inline-note">
+            The payment pack can be marked as issued once the claim is at Hire ended status.
+        </RadzenAlert>
+    }
+
+    <RadzenCard class="pack">
+        <div class="pack-header">
+            <div>
+                <h2 class="section-title" style="margin: 0;">Claimline payment pack</h2>
+                <div class="muted">Claim @_claim.Reference</div>
+            </div>
+            <div>
+                <StatusBadge Status="_claim.Status" />
+            </div>
+        </div>
+
+        @if (Hire is null)
+        {
+            <RadzenAlert AlertStyle="AlertStyle.Warning" AllowClose="false">
+                No hire has been recorded on this claim, so there is nothing to invoice yet.
+            </RadzenAlert>
+        }
+        else
+        {
+            <div class="pack-section">
+                <h3 class="section-title">Claim and driver</h3>
+                <table class="pack-table">
+                    <tbody>
+                        <tr><th>Claim reference</th><td>@_claim.Reference</td></tr>
+                        <tr><th>Driver</th><td>@_claim.Driver.Name</td></tr>
+                        <tr><th>Phone</th><td>@_claim.Driver.Phone</td></tr>
+                        <tr><th>Licensing authority and badge</th><td>@_claim.Driver.LicensingAuthority.ToDisplayText() · @_claim.Driver.BadgeNumber</td></tr>
+                        <tr><th>Accident date and location</th><td>@Formats.Date(_claim.AccidentDate) · @_claim.AccidentLocation</td></tr>
+                        <tr><th>Third-party insurer</th><td>@_claim.ThirdPartyInsurer</td></tr>
+                        <tr><th>Liability</th><td>@_claim.Liability.ToDisplayText()</td></tr>
+                        <tr><th>Repair status</th><td>@_claim.RepairStatus.ToDisplayText()@(_claim.ExpectedRepairDate is DateOnly expected ? $" (expected {Formats.Date(expected)})" : string.Empty)</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="pack-section">
+                <h3 class="section-title">Vehicle and key dates</h3>
+                <table class="pack-table">
+                    <tbody>
+                        <tr><th>Replacement vehicle</th><td>@Hire.Vehicle.Registration · @Hire.Vehicle.Class.ToDisplayText()</td></tr>
+                        <tr><th>Licensing authority</th><td>@Hire.Vehicle.LicensingAuthority.ToDisplayText()</td></tr>
+                        <tr><th>Plate expiry</th><td>@Formats.Date(Hire.Vehicle.PlateExpiry)</td></tr>
+                        <tr><th>Hire start date</th><td>@Formats.Date(Hire.StartDate)</td></tr>
+                        <tr><th>Hire end date</th><td>@(Hire.EndDate is DateOnly end ? Formats.Date(end) : $"Open hire (counted to {Formats.Date(_today)})")</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="pack-section">
+                <h3 class="section-title">Days, rate and total</h3>
+                <div class="pack-totals">
+                    <div class="metric">
+                        <span class="label">Hire days</span>
+                        <span class="value">@HireDays</span>
+                    </div>
+                    <div class="metric">
+                        <span class="label">Daily rate (saved at allocation)</span>
+                        <span class="value">@Formats.Money(Hire.DailyRate)</span>
+                    </div>
+                    <div class="metric">
+                        <span class="label">Total charge</span>
+                        <span class="value">@Formats.Money(Charge)</span>
+                    </div>
+                </div>
+                <p class="small muted">Hire days count both the start and end date. Total = days × daily rate saved at allocation.</p>
+            </div>
+
+            <div class="pack-section">
+                <h3 class="section-title">Event timeline</h3>
+                <table class="pack-table events">
+                    <thead>
+                        <tr><th>When</th><th>Event</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var ev in _claim.Events.OrderBy(e => e.Timestamp).ThenBy(e => e.Id))
+                        {
+                            <tr>
+                                <td>
+                                    @UiFormat.Timestamp(ev.Timestamp)
+                                    <div class="small muted">@ev.User</div>
+                                </td>
+                                <td>@ev.Description</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </RadzenCard>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Claim? _claim;
+    private bool _loading = true;
+    private bool _saving;
+    private string? _loadError;
+    private string? _actionError;
+    private DateOnly _today;
+
+    private Hire? Hire => _claim?.Hires.FirstOrDefault();
+    private int HireDays => Hire is null ? 0 : HireCalculator.HireDays(Hire, _today);
+    private decimal Charge => Hire is null ? 0m : HireCalculator.Charge(Hire, _today);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        _loadError = null;
+        try
+        {
+            _today = DateOnly.FromDateTime(TimeProvider.GetLocalNow().DateTime);
+            _claim = await Query.GetClaimAsync(Id);
+        }
+        catch (Exception ex)
+        {
+            _loadError = $"Could not load the payment pack: {ex.Message}";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task PrintAsync()
+    {
+        await JS.InvokeVoidAsync("window.print");
+    }
+
+    private async Task MarkIssuedAsync()
+    {
+        if (_saving || _claim is null)
+        {
+            return;
+        }
+
+        _actionError = null;
+        var confirmed = await Dialog.Confirm(
+            $"Mark the payment pack for {_claim.Reference} as issued? The claim will move to Invoiced and this cannot be undone.",
+            "Issue payment pack");
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            var result = await Service.MarkPaymentPackIssuedAsync(Id);
+            if (result.IsSuccess)
+            {
+                Notification.Notify(new NotificationMessage
+                {
+                    Severity = NotificationSeverity.Success,
+                    Summary = "Payment pack issued",
+                    Detail = "The claim moved to Invoiced.",
+                    Duration = 4000,
+                });
+                _claim = await Query.GetClaimAsync(Id);
+            }
+            else
+            {
+                _actionError = result.Error;
+                Notification.Notify(new NotificationMessage
+                {
+                    Severity = NotificationSeverity.Error,
+                    Summary = "Action refused",
+                    Detail = result.Error,
+                    Duration = 6000,
+                });
+            }
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

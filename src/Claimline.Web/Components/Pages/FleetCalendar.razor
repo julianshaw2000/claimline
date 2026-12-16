@@ -1,0 +1,150 @@
+@page "/fleet/calendar"
+@inject ClaimQueryService Query
+@inject TimeProvider TimeProvider
+@inject NavigationManager Navigation
+
+<PageTitle>Fleet calendar — Claimline</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Fleet calendar</h1>
+        <p class="page-subtitle">Hires across the fleet. Open hires are shown through today.</p>
+    </div>
+    <div class="page-actions">
+        <RadzenButton Text="Back to fleet" Icon="arrow_back" ButtonStyle="ButtonStyle.Light" Click="@(() => Navigation.NavigateTo("/fleet"))" />
+    </div>
+</div>
+
+@if (_error is not null)
+{
+    <RadzenAlert AlertStyle="AlertStyle.Danger" AllowClose="false">@_error</RadzenAlert>
+}
+
+@if (_loading)
+{
+    <div class="actions-row" role="status" aria-live="polite">
+        <RadzenProgressBarCircular ShowValue="false" Size="ProgressBarCircularSize.Small" />
+        <span>Loading hires…</span>
+    </div>
+}
+else if (_entries.Count == 0)
+{
+    <RadzenCard>
+        <div class="empty-state">
+            <strong>No hires to show.</strong>
+            <span>Allocate a vehicle on a claim and the hire will appear on the calendar.</span>
+            <a class="claimlink" href="/claims">Open the claims list</a>
+        </div>
+    </RadzenCard>
+}
+else
+{
+    <RadzenTabs SelectedIndex="@_view" SelectedIndexChanged="OnViewChanged">
+        <Tabs>
+            <RadzenTabsItem Text="Month">
+                <div class="tab-panel">
+                    <RadzenScheduler TItem="CalendarEntry" Data="_entries" StartProperty="Start" EndProperty="End"
+                                     TextProperty="Text" AppointmentSelect="OnAppointmentSelect">
+                        <RadzenMonthView />
+                    </RadzenScheduler>
+                </div>
+            </RadzenTabsItem>
+            <RadzenTabsItem Text="Week">
+                <div class="tab-panel">
+                    <RadzenScheduler TItem="CalendarEntry" Data="_entries" StartProperty="Start" EndProperty="End"
+                                     TextProperty="Text" AppointmentSelect="OnAppointmentSelect">
+                        <RadzenWeekView />
+                    </RadzenScheduler>
+                </div>
+            </RadzenTabsItem>
+            <RadzenTabsItem Text="List">
+                <div class="tab-panel">
+                    <RadzenDataGrid TItem="CalendarEntry" Data="_entries" AllowPaging="false" AllowSorting="true"
+                                    RowClick="OnRowClick" Responsive="true" class="calendar-grid">
+                        <Columns>
+                            <RadzenDataGridColumn TItem="CalendarEntry" Property="Registration" Title="Vehicle" Sortable="true" Width="120px" />
+                            <RadzenDataGridColumn TItem="CalendarEntry" Property="ClaimReference" Title="Claim" Sortable="true" Width="110px" />
+                            <RadzenDataGridColumn TItem="CalendarEntry" Property="DriverName" Title="Driver" Sortable="true" />
+                            <RadzenDataGridColumn TItem="CalendarEntry" Property="Start" Title="Start" Sortable="true" Width="120px">
+                                <Template Context="entry">@Formats.Date(DateOnly.FromDateTime(entry.Start))</Template>
+                            </RadzenDataGridColumn>
+                            <RadzenDataGridColumn TItem="CalendarEntry" Property="DisplayEnd" Title="End" Sortable="true" Width="130px" />
+                            <RadzenDataGridColumn TItem="CalendarEntry" Property="PeriodText" Title="Period" Sortable="true" Width="230px" />
+                            <RadzenDataGridColumn TItem="CalendarEntry" Title="Open" Sortable="false" Filterable="false" Width="90px">
+                                <Template Context="entry">
+                                    <RadzenButton Text="Open" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
+                                                  Click="@(() => OpenClaim(entry.ClaimId))" aria-label="@($"Open claim {entry.ClaimReference}")" />
+                                </Template>
+                            </RadzenDataGridColumn>
+                        </Columns>
+                    </RadzenDataGrid>
+                </div>
+            </RadzenTabsItem>
+        </Tabs>
+    </RadzenTabs>
+    <p class="inline-note">Select a calendar entry to open its claim.</p>
+}
+
+@code {
+    private bool _loading = true;
+    private string? _error;
+    private int _view;
+    private List<CalendarEntry> _entries = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var today = DateOnly.FromDateTime(TimeProvider.GetLocalNow().DateTime);
+            var hires = await Query.GetHiresForCalendarAsync();
+            _entries = hires.Select(h =>
+            {
+                var displayEnd = h.EndDate ?? today;
+                return new CalendarEntry
+                {
+                    HireId = h.Id,
+                    ClaimId = h.ClaimId,
+                    ClaimReference = h.Claim.Reference,
+                    Registration = h.Vehicle.Registration,
+                    DriverName = h.Claim.Driver.Name,
+                    Start = UiFormat.ToDateTime(h.StartDate),
+                    End = UiFormat.ToDateTime(displayEnd.AddDays(1)),
+                    Text = $"{h.Vehicle.Registration} — {h.Claim.Driver.Name} ({h.Claim.Reference})",
+                    DisplayEnd = h.EndDate is DateOnly ? Formats.Date(h.EndDate) : $"Open ({Formats.Date(displayEnd)})",
+                    PeriodText = $"{Formats.Date(h.StartDate)} to {(h.EndDate is DateOnly end ? Formats.Date(end) : "open")}",
+                };
+            }).ToList();
+        }
+        catch (Exception ex)
+        {
+            _error = $"Could not load the fleet calendar: {ex.Message}";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void OnViewChanged(int index) => _view = index;
+
+    private void OnAppointmentSelect(SchedulerAppointmentSelectEventArgs<CalendarEntry> args) =>
+        OpenClaim(args.Data.ClaimId);
+
+    private void OnRowClick(DataGridRowMouseEventArgs<CalendarEntry> args) => OpenClaim(args.Data.ClaimId);
+
+    private void OpenClaim(int claimId) => Navigation.NavigateTo($"/claims/{claimId}");
+
+    private sealed class CalendarEntry
+    {
+        public int HireId { get; init; }
+        public int ClaimId { get; init; }
+        public string ClaimReference { get; init; } = string.Empty;
+        public string Registration { get; init; } = string.Empty;
+        public string DriverName { get; init; } = string.Empty;
+        public DateTime Start { get; init; }
+        public DateTime End { get; init; }
+        public string Text { get; init; } = string.Empty;
+        public string DisplayEnd { get; init; } = string.Empty;
+        public string PeriodText { get; init; } = string.Empty;
+    }
+}

@@ -1,0 +1,138 @@
+﻿@page "/"
+@inject ClaimQueryService Query
+@inject TimeProvider TimeProvider
+
+<PageTitle>Dashboard — Claimline</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Dashboard</h1>
+        <p class="page-subtitle">Today is @Formats.Date(DateOnly.FromDateTime(TimeProvider.GetLocalNow().DateTime)).</p>
+    </div>
+    <div class="page-actions">
+        <RadzenButton Text="New claim" Icon="add" ButtonStyle="ButtonStyle.Primary" Click="@(() => Navigation.NavigateTo("/claims/new"))" />
+    </div>
+</div>
+
+@if (_error is not null)
+{
+    <RadzenAlert AlertStyle="AlertStyle.Danger" AllowClose="false">@_error</RadzenAlert>
+}
+
+@if (_loading)
+{
+    <div class="actions-row" role="status" aria-live="polite">
+        <RadzenProgressBarCircular ShowValue="false" Size="ProgressBarCircularSize.Small" />
+        <span>Loading dashboard…</span>
+    </div>
+}
+else if (_data is not null)
+{
+    <div class="stat-grid">
+        <RadzenCard class="stat-card">
+            <p class="stat-label">Open claims</p>
+            <p class="stat-value">@_data.OpenClaims</p>
+            <a class="claimlink small" href="/claims">View claims</a>
+        </RadzenCard>
+        <RadzenCard class="stat-card">
+            <p class="stat-label">Vehicles on hire</p>
+            <p class="stat-value">@_data.VehiclesOnHire</p>
+            <a class="claimlink small" href="/fleet">View fleet</a>
+        </RadzenCard>
+        <RadzenCard class="stat-card">
+            <p class="stat-label">Accrued charges</p>
+            <p class="stat-value">@Formats.Money(_data.AccruedCharges)</p>
+            <span class="muted small">Across open claims</span>
+        </RadzenCard>
+        <RadzenCard class="stat-card">
+            <p class="stat-label">Overdue tasks</p>
+            <p class="stat-value">@_data.OverdueTaskCount</p>
+            <a class="claimlink small" href="#overdue-tasks">View overdue tasks</a>
+        </RadzenCard>
+    </div>
+
+    <div class="two-col">
+        <RadzenCard>
+            <h2 class="section-title">Hire period alerts</h2>
+            @if (_data.HireAlerts.Count == 0)
+            {
+                <div class="empty-state">
+                    <strong>No hire period alerts.</strong>
+                    <span>Open hires over 14 days appear here with a warning, and over 28 days with an alert.</span>
+                    <a class="claimlink" href="/claims">Open the claims list</a>
+                </div>
+            }
+            else
+            {
+                <ul class="list-reset">
+                    @foreach (var alert in _data.HireAlerts)
+                    {
+                        <li class="list-row">
+                            <div>
+                                <a class="claimlink" href="/claims/@alert.ClaimId">@alert.ClaimReference</a>
+                                <span> · @alert.Registration · @alert.DriverName</span>
+                                <div class="small muted">
+                                    @alert.Days days (started @Formats.Date(alert.StartDate)) · accrued @Formats.Money(alert.Charge)
+                                </div>
+                            </div>
+                            <span class="badge @(alert.Level == HirePeriodLevel.Alert ? "badge-rejected" : "badge-review")">@alert.Level.ToDisplayText()</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </RadzenCard>
+
+        <RadzenCard id="overdue-tasks">
+            <h2 class="section-title">Overdue tasks</h2>
+            @if (_data.OverdueTasks.Count == 0)
+            {
+                <div class="empty-state">
+                    <strong>No overdue tasks.</strong>
+                    <span>Tasks appear here when their due date passes without being completed.</span>
+                    <a class="claimlink" href="/claims">Open the claims list</a>
+                </div>
+            }
+            else
+            {
+                <ul class="list-reset">
+                    @foreach (var task in _data.OverdueTasks)
+                    {
+                        <li class="list-row">
+                            <div>
+                                <a class="claimlink" href="/claims/@task.ClaimId">@task.ClaimReference</a>
+                                <span> · @task.Title</span>
+                                <div class="small muted">Due @Formats.Date(task.DueDate) — overdue</div>
+                            </div>
+                            <span class="badge badge-rejected">Overdue</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </RadzenCard>
+    </div>
+}
+
+@code {
+    [Inject]
+    private NavigationManager Navigation { get; set; } = default!;
+
+    private DashboardData? _data;
+    private bool _loading = true;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _data = await Query.GetDashboardAsync();
+        }
+        catch (Exception ex)
+        {
+            _error = $"Could not load the dashboard: {ex.Message}";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

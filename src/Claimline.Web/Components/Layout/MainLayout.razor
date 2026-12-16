@@ -1,0 +1,129 @@
+﻿@inherits LayoutComponentBase
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<RadzenLayout>
+    <RadzenHeader class="claimline-header">
+        <div class="header-left">
+            <RadzenButton Icon="menu" ButtonStyle="ButtonStyle.Light" Click="ToggleSidebar" Title="Toggle navigation" />
+            <RadzenBreadCrumb class="claimline-breadcrumb">
+                @foreach (var crumb in _crumbs)
+                {
+                    <RadzenBreadCrumbItem Text="@crumb.Text" Path="@(crumb.Path ?? string.Empty)" />
+                }
+            </RadzenBreadCrumb>
+        </div>
+        <div class="header-right">
+            <span class="header-user">Demo user</span>
+            <RadzenAppearanceToggle LightTheme="material3" DarkTheme="material3-dark" ButtonStyle="ButtonStyle.Light" />
+            <form method="post" action="/auth/signout" class="signout-form">
+                <RadzenButton ButtonType="ButtonType.Submit" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" Icon="logout" Text="Sign out" />
+            </form>
+        </div>
+    </RadzenHeader>
+
+    <RadzenSidebar @bind-Expanded="_sidebarExpanded" class="claimline-sidebar">
+        <div class="brand">
+            <RadzenIcon Icon="local_taxi" />
+            <span class="brand-text">Claimline</span>
+        </div>
+        <RadzenPanelMenu>
+            <RadzenPanelMenuItem Text="Dashboard" Icon="dashboard" Path="/" Match="NavLinkMatch.All" />
+            <RadzenPanelMenuItem Text="Claims" Icon="assignment" Path="/claims" Match="NavLinkMatch.Prefix" />
+            <RadzenPanelMenuItem Text="New claim" Icon="add_circle_outline" Path="/claims/new" Match="NavLinkMatch.All" />
+            <RadzenPanelMenuItem Text="Fleet" Icon="directions_car" Path="/fleet" Match="NavLinkMatch.All" />
+            <RadzenPanelMenuItem Text="Fleet calendar" Icon="calendar_month" Path="/fleet/calendar" Match="NavLinkMatch.All" />
+        </RadzenPanelMenu>
+    </RadzenSidebar>
+
+    <RadzenBody>
+        <div class="page-shell">
+            @Body
+        </div>
+    </RadzenBody>
+
+    <RadzenDialog />
+    <RadzenNotification />
+</RadzenLayout>
+
+@code {
+    private bool _sidebarExpanded = true;
+    private List<Crumb> _crumbs = [];
+
+    protected override void OnInitialized()
+    {
+        Navigation.LocationChanged += OnLocationChanged;
+        _crumbs = BuildCrumbs();
+    }
+
+    private void ToggleSidebar() => _sidebarExpanded = !_sidebarExpanded;
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        _crumbs = BuildCrumbs();
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private List<Crumb> BuildCrumbs()
+    {
+        var relative = Navigation.ToBaseRelativePath(Navigation.Uri);
+        var queryIndex = relative.IndexOf('?');
+        if (queryIndex >= 0)
+        {
+            relative = relative[..queryIndex];
+        }
+
+        var segments = relative.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        var crumbs = new List<Crumb>();
+
+        if (segments.Length == 0)
+        {
+            crumbs.Add(new Crumb("Dashboard", null));
+            return crumbs;
+        }
+
+        switch (segments[0].ToLowerInvariant())
+        {
+            case "claims":
+                crumbs.Add(new Crumb("Claims", segments.Length > 1 ? "/claims" : null));
+                if (segments.Length > 1)
+                {
+                    if (segments[1].Equals("new", StringComparison.OrdinalIgnoreCase))
+                    {
+                        crumbs.Add(new Crumb("New claim", null));
+                    }
+                    else
+                    {
+                        crumbs.Add(new Crumb("Claim", segments.Length > 2 ? $"/claims/{segments[1]}" : null));
+                        if (segments.Length > 2 && segments[2].Equals("payment-pack", StringComparison.OrdinalIgnoreCase))
+                        {
+                            crumbs.Add(new Crumb("Payment pack", null));
+                        }
+                    }
+                }
+
+                break;
+            case "fleet":
+                crumbs.Add(new Crumb("Fleet", segments.Length > 1 ? "/fleet" : null));
+                if (segments.Length > 1 && segments[1].Equals("calendar", StringComparison.OrdinalIgnoreCase))
+                {
+                    crumbs.Add(new Crumb("Calendar", null));
+                }
+
+                break;
+            default:
+                crumbs.Add(new Crumb("Page", null));
+                break;
+        }
+
+        return crumbs;
+    }
+
+    public void Dispose()
+    {
+        Navigation.LocationChanged -= OnLocationChanged;
+        GC.SuppressFinalize(this);
+    }
+
+    private sealed record Crumb(string Text, string? Path);
+}

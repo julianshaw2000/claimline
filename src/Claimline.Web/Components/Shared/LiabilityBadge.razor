@@ -1,0 +1,13 @@
+<span class="badge @CssClass">@Status.ToDisplayText()</span>
+
+@code {
+    [Parameter, EditorRequired]
+    public LiabilityStatus Status { get; set; }
+
+    private string CssClass => Status switch
+    {
+        LiabilityStatus.Accepted => "badge-invoiced",
+        LiabilityStatus.Rejected => "badge-rejected",
+        _ => "badge-review",
+    };
+}

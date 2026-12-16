@@ -1,0 +1,151 @@
+@page "/claims"
+@inject ClaimQueryService Query
+@inject NavigationManager Navigation
+
+<PageTitle>Claims — Claimline</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Claims</h1>
+        <p class="page-subtitle">Search, filter and open taxi credit hire claims.</p>
+    </div>
+    <div class="page-actions">
+        <RadzenButton Text="New claim" Icon="add" ButtonStyle="ButtonStyle.Primary" Click="@(() => Navigation.NavigateTo("/claims/new"))" />
+    </div>
+</div>
+
+<div class="filter-bar">
+    <div class="field grow">
+        <label for="claim-search">Search</label>
+        <RadzenTextBox id="claim-search" @bind-Value="_search" Placeholder="Reference, driver, insurer or location" Immediate="true" />
+    </div>
+    <div class="field">
+        <label for="status-filter">Status</label>
+        <RadzenDropDown TValue="ClaimStatus?" id="status-filter" Data="_statusOptions" TextProperty="Text" ValueProperty="Value"
+                        @bind-Value="_status" Change="OnFilterChanged" Placeholder="All statuses" />
+    </div>
+    <div class="field">
+        <label for="liability-filter">Liability</label>
+        <RadzenDropDown TValue="LiabilityStatus?" id="liability-filter" Data="_liabilityOptions" TextProperty="Text" ValueProperty="Value"
+                        @bind-Value="_liability" Change="OnFilterChanged" Placeholder="All liabilities" />
+    </div>
+    <RadzenButton Text="Search" Icon="search" ButtonStyle="ButtonStyle.Secondary" Click="ReloadAsync" />
+    <RadzenButton Text="Clear" Icon="clear" ButtonStyle="ButtonStyle.Light" Click="ClearFiltersAsync" />
+</div>
+
+@if (_error is not null)
+{
+    <RadzenAlert AlertStyle="AlertStyle.Danger" AllowClose="false">@_error</RadzenAlert>
+}
+
+<RadzenDataGrid @ref="_grid" TItem="ClaimListItem" Data="_items" Count="_count"
+                LoadData="LoadData" IsLoading="_loading" AllowPaging="true" PageSize="10"
+                AllowSorting="true" AllowColumnResize="true" Responsive="true"
+                RowClick="OnRowClick" EmptyText="No claims match your filters."
+                class="claims-grid">
+    <Columns>
+        <RadzenDataGridColumn TItem="ClaimListItem" Property="Reference" Title="Reference" Sortable="true" Width="115px" />
+        <RadzenDataGridColumn TItem="ClaimListItem" Property="DriverName" Title="Driver" Sortable="true" />
+        <RadzenDataGridColumn TItem="ClaimListItem" Property="Status" Title="Status" Sortable="true" Width="150px">
+            <Template Context="claim">
+                <StatusBadge Status="claim.Status" />
+            </Template>
+        </RadzenDataGridColumn>
+        <RadzenDataGridColumn TItem="ClaimListItem" Property="Liability" Title="Liability" Sortable="true" Width="125px">
+            <Template Context="claim">
+                <LiabilityBadge Status="claim.Liability" />
+            </Template>
+        </RadzenDataGridColumn>
+        <RadzenDataGridColumn TItem="ClaimListItem" Property="AccidentDate" Title="Accident date" Sortable="true" Width="135px">
+            <Template Context="claim">@Formats.Date(claim.AccidentDate)</Template>
+        </RadzenDataGridColumn>
+        <RadzenDataGridColumn TItem="ClaimListItem" Property="ThirdPartyInsurer" Title="Third-party insurer" Sortable="true" />
+        <RadzenDataGridColumn TItem="ClaimListItem" Title="Open" Sortable="false" Filterable="false" Width="90px">
+            <Template Context="claim">
+                <RadzenButton Text="Open" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
+                              Click="@(() => OpenClaim(claim.Id))" aria-label="@($"Open claim {claim.Reference}")" />
+            </Template>
+        </RadzenDataGridColumn>
+    </Columns>
+</RadzenDataGrid>
+
+@if (!_loading && _count == 0)
+{
+    <RadzenCard>
+        <div class="empty-state">
+            <strong>No claims match your filters.</strong>
+            <span>Clear the filters to see all claims, or add a new claim.</span>
+            <RadzenButton Text="Clear filters" ButtonStyle="ButtonStyle.Secondary" Click="ClearFiltersAsync" />
+        </div>
+    </RadzenCard>
+}
+
+@code {
+    private RadzenDataGrid<ClaimListItem>? _grid;
+    private IList<ClaimListItem>? _items;
+    private int _count;
+    private bool _loading = true;
+    private string? _error;
+    private string _search = string.Empty;
+    private ClaimStatus? _status;
+    private LiabilityStatus? _liability;
+
+    private readonly List<Option<ClaimStatus?>> _statusOptions =
+        [new Option<ClaimStatus?>("All statuses", null), .. Enum.GetValues<ClaimStatus>().Select(s => new Option<ClaimStatus?>(s.ToDisplayText(), s))];
+
+    private readonly List<Option<LiabilityStatus?>> _liabilityOptions =
+        [new Option<LiabilityStatus?>("All liabilities", null), .. Enum.GetValues<LiabilityStatus>().Select(s => new Option<LiabilityStatus?>(s.ToDisplayText(), s))];
+
+    private async Task LoadData(LoadDataArgs args)
+    {
+        _loading = true;
+        _error = null;
+        try
+        {
+            var sort = args.Sorts?.FirstOrDefault();
+            var request = new ClaimGridRequest
+            {
+                Skip = args.Skip ?? 0,
+                Top = args.Top ?? 10,
+                OrderBy = sort?.Property,
+                OrderDescending = sort?.SortOrder == SortOrder.Descending,
+                Search = _search,
+                Status = _status,
+                Liability = _liability,
+            };
+            var result = await Query.GetClaimsAsync(request);
+            _items = result.Items.ToList();
+            _count = result.Count;
+        }
+        catch (Exception ex)
+        {
+            _error = $"Could not load claims: {ex.Message}";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task ReloadAsync()
+    {
+        if (_grid is not null)
+        {
+            await _grid.Reload();
+        }
+    }
+
+    private async Task OnFilterChanged(object? _) => await ReloadAsync();
+
+    private async Task ClearFiltersAsync()
+    {
+        _search = string.Empty;
+        _status = null;
+        _liability = null;
+        await ReloadAsync();
+    }
+
+    private void OnRowClick(DataGridRowMouseEventArgs<ClaimListItem> args) => OpenClaim(args.Data.Id);
+
+    private void OpenClaim(int id) => Navigation.NavigateTo($"/claims/{id}");
+}

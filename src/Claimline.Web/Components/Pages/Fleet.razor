@@ -1,0 +1,143 @@
+@page "/fleet"
+@inject ClaimQueryService Query
+
+<PageTitle>Fleet — Claimline</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Fleet</h1>
+        <p class="page-subtitle">Availability, plate expiry warnings and utilisation.</p>
+    </div>
+    <div class="page-actions">
+        <RadzenButton Text="Fleet calendar" Icon="calendar_month" ButtonStyle="ButtonStyle.Secondary" Click="@(() => Navigation.NavigateTo("/fleet/calendar"))" />
+    </div>
+</div>
+
+@if (_error is not null)
+{
+    <RadzenAlert AlertStyle="AlertStyle.Danger" AllowClose="false">@_error</RadzenAlert>
+}
+
+@if (_loading)
+{
+    <div class="actions-row" role="status" aria-live="polite">
+        <RadzenProgressBarCircular ShowValue="false" Size="ProgressBarCircularSize.Small" />
+        <span>Loading fleet…</span>
+    </div>
+}
+else if (_fleet is not null)
+{
+    <div class="stat-grid">
+        <RadzenCard class="stat-card">
+            <p class="stat-label">Utilisation</p>
+            <p class="stat-value">@_fleet.UtilisationPercent%</p>
+            <span class="muted small">@_fleet.VehiclesOnHireToday of @_fleet.FleetSize vehicles on hire today</span>
+        </RadzenCard>
+        <RadzenCard class="stat-card">
+            <p class="stat-label">Vehicles on hire today</p>
+            <p class="stat-value">@_fleet.VehiclesOnHireToday</p>
+        </RadzenCard>
+        <RadzenCard class="stat-card">
+            <p class="stat-label">Plate warnings</p>
+            <p class="stat-value">@_fleet.Vehicles.Count(v => v.PlateExpired || v.PlateExpiringSoon)</p>
+            <span class="muted small">@_fleet.Vehicles.Count(v => v.PlateExpired) expired · @_fleet.Vehicles.Count(v => v.PlateExpiringSoon) within 30 days</span>
+        </RadzenCard>
+        <RadzenCard class="stat-card">
+            <p class="stat-label">Fleet size</p>
+            <p class="stat-value">@_fleet.FleetSize</p>
+        </RadzenCard>
+    </div>
+
+    <RadzenAlert AlertStyle="AlertStyle.Info" AllowClose="false" class="inline-note">
+        MOT and tax status are seeded data — not a live look-up.
+    </RadzenAlert>
+
+    @if (_fleet.FleetSize == 0)
+    {
+        <RadzenCard>
+            <div class="empty-state">
+                <strong>No vehicles in the fleet yet.</strong>
+                <span>Seed the demo database to add the fleet across the three licensing authorities.</span>
+            </div>
+        </RadzenCard>
+    }
+    else
+    {
+        <RadzenDataGrid TItem="FleetVehicleItem" Data="_fleet.Vehicles" AllowPaging="false" AllowSorting="true"
+                        AllowColumnResize="true" Responsive="true" class="fleet-grid">
+            <Columns>
+                <RadzenDataGridColumn TItem="FleetVehicleItem" Property="Registration" Title="Registration" Sortable="true" Width="120px" />
+                <RadzenDataGridColumn TItem="FleetVehicleItem" Property="Class" Title="Class" Sortable="true">
+                    <Template Context="vehicle">@vehicle.Class.ToDisplayText()</Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="FleetVehicleItem" Property="Authority" Title="Authority" Sortable="true">
+                    <Template Context="vehicle">@vehicle.Authority.ToDisplayText()</Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="FleetVehicleItem" Property="PlateExpiry" Title="Plate expiry" Sortable="true" Width="190px">
+                    <Template Context="vehicle">
+                        <div>@Formats.Date(vehicle.PlateExpiry)</div>
+                        @if (vehicle.PlateExpired)
+                        {
+                            <span class="badge badge-rejected">Expired</span>
+                        }
+                        else if (vehicle.PlateExpiringSoon)
+                        {
+                            <span class="badge badge-review">Expires within 30 days</span>
+                        }
+                    </Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="FleetVehicleItem" Property="DailyRate" Title="Daily rate" Sortable="true" Width="110px">
+                    <Template Context="vehicle">@Formats.Money(vehicle.DailyRate)</Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="FleetVehicleItem" Property="MotStatus" Title="MOT (seeded)" Sortable="true" Width="120px">
+                    <Template Context="vehicle">
+                        <span class="badge @(vehicle.MotStatus == VehicleCheckStatus.Valid ? "badge-invoiced" : "badge-rejected")">@vehicle.MotStatus.ToDisplayText()</span>
+                    </Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="FleetVehicleItem" Property="TaxStatus" Title="Tax (seeded)" Sortable="true" Width="120px">
+                    <Template Context="vehicle">
+                        <span class="badge @(vehicle.TaxStatus == VehicleCheckStatus.Valid ? "badge-invoiced" : "badge-rejected")">@vehicle.TaxStatus.ToDisplayText()</span>
+                    </Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="FleetVehicleItem" Property="OnHireToday" Title="Availability" Sortable="true" Width="190px">
+                    <Template Context="vehicle">
+                        @if (vehicle.OnHireToday)
+                        {
+                            <span class="badge badge-onhire">On hire</span>
+                            <div class="small muted">@vehicle.CurrentHireClaimReference · @vehicle.CurrentHireDriverName</div>
+                        }
+                        else
+                        {
+                            <span class="badge badge-invoiced">Available</span>
+                        }
+                    </Template>
+                </RadzenDataGridColumn>
+            </Columns>
+        </RadzenDataGrid>
+    }
+}
+
+@code {
+    [Inject]
+    private NavigationManager Navigation { get; set; } = default!;
+
+    private FleetData? _fleet;
+    private bool _loading = true;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _fleet = await Query.GetFleetAsync();
+        }
+        catch (Exception ex)
+        {
+            _error = $"Could not load the fleet: {ex.Message}";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

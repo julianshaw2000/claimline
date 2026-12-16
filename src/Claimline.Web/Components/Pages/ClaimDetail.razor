@@ -1,0 +1,811 @@
+@page "/claims/{Id:int}"
+@inject ClaimQueryService Query
+@inject ClaimService Service
+@inject TimeProvider TimeProvider
+@inject NavigationManager Navigation
+@inject NotificationService Notification
+@inject DialogService Dialog
+
+<PageTitle>@(_claim is null ? "Claim" : _claim.Reference) — Claimline</PageTitle>
+
+@if (_loading)
+{
+    <div class="actions-row" role="status" aria-live="polite">
+        <RadzenProgressBarCircular ShowValue="false" Size="ProgressBarCircularSize.Small" />
+        <span>Loading claim…</span>
+    </div>
+}
+else if (_loadError is not null)
+{
+    <RadzenAlert AlertStyle="AlertStyle.Danger" AllowClose="false">@_loadError</RadzenAlert>
+}
+else if (_claim is null)
+{
+    <RadzenCard>
+        <div class="empty-state">
+            <strong>Claim not found</strong>
+            <span>The claim may have been removed or the link is wrong.</span>
+            <a class="claimlink" href="/claims">Back to claims</a>
+        </div>
+    </RadzenCard>
+}
+else
+{
+    <div class="page-header">
+        <div>
+            <div class="claim-title-row">
+                <h1 class="page-title">@_claim.Reference</h1>
+                <StatusBadge Status="_claim.Status" />
+                <LiabilityBadge Status="_claim.Liability" />
+            </div>
+            <p class="page-subtitle">@_claim.Driver.Name · accident on @Formats.Date(_claim.AccidentDate)</p>
+        </div>
+        <div class="page-actions">
+            <RadzenButton Text="Back to claims" Icon="arrow_back" ButtonStyle="ButtonStyle.Light" Click="@(() => Navigation.NavigateTo("/claims"))" />
+            <RadzenButton Text="Payment pack" Icon="receipt_long" ButtonStyle="ButtonStyle.Secondary" Click="@(() => Navigation.NavigateTo($"/claims/{Id}/payment-pack"))" />
+        </div>
+    </div>
+
+    @if (_actionError is not null)
+    {
+        <RadzenAlert AlertStyle="AlertStyle.Danger" AllowClose="true" Close="DismissActionError" class="inline-note">@_actionError</RadzenAlert>
+    }
+
+    <RadzenTabs SelectedIndex="@_activeTab" SelectedIndexChanged="OnTabChanged">
+        <Tabs>
+            <RadzenTabsItem Text="Summary">
+                <div class="tab-panel">
+                    <div class="two-col">
+                        <RadzenCard>
+                            <h2 class="section-title">Claim and driver</h2>
+                            <dl class="detail-grid">
+                                <div>
+                                    <dt>Reference</dt>
+                                    <dd>@_claim.Reference</dd>
+                                </div>
+                                <div>
+                                    <dt>Third-party insurer</dt>
+                                    <dd>@_claim.ThirdPartyInsurer</dd>
+                                </div>
+                                <div>
+                                    <dt>Driver</dt>
+                                    <dd>@_claim.Driver.Name</dd>
+                                </div>
+                                <div>
+                                    <dt>Phone</dt>
+                                    <dd>@_claim.Driver.Phone</dd>
+                                </div>
+                                <div>
+                                    <dt>Licensing authority</dt>
+                                    <dd>@_claim.Driver.LicensingAuthority.ToDisplayText()</dd>
+                                </div>
+                                <div>
+                                    <dt>Badge number</dt>
+                                    <dd>@_claim.Driver.BadgeNumber</dd>
+                                </div>
+                                <div>
+                                    <dt>Accident date</dt>
+                                    <dd>@Formats.Date(_claim.AccidentDate)</dd>
+                                </div>
+                                <div>
+                                    <dt>Accident location</dt>
+                                    <dd>@_claim.AccidentLocation</dd>
+                                </div>
+                            </dl>
+                        </RadzenCard>
+
+                        <div class="card-stack">
+                            <RadzenCard>
+                                <h2 class="section-title">Liability and status</h2>
+                                <p class="small muted">Status: <StatusBadge Status="_claim.Status" /> · Liability: <LiabilityBadge Status="_claim.Liability" /></p>
+                                <div class="actions-row">
+                                    @if (_claim.Status == ClaimStatus.New)
+                                    {
+                                        <RadzenButton Text="Start liability review" ButtonStyle="ButtonStyle.Primary"
+                                                      Click="StartLiabilityReviewAsync" IsBusy="_saving" BusyText="Saving…" Disabled="_saving" />
+                                    }
+                                    else if (_claim.Status == ClaimStatus.LiabilityReview)
+                                    {
+                                        @if (_claim.Liability == LiabilityStatus.Pending)
+                                        {
+                                            <RadzenButton Text="Accept liability" ButtonStyle="ButtonStyle.Primary"
+                                                          Click="@(() => RecordLiabilityAsync(LiabilityStatus.Accepted))" Disabled="_saving" />
+                                            <RadzenButton Text="Reject liability" ButtonStyle="ButtonStyle.Secondary"
+                                                          Click="@(() => RecordLiabilityAsync(LiabilityStatus.Rejected))" Disabled="_saving" />
+                                        }
+                                        else if (_claim.Liability == LiabilityStatus.Accepted)
+                                        {
+                                            @if (Hire is { EndDate: null })
+                                            {
+                                                <RadzenButton Text="Move to On hire" ButtonStyle="ButtonStyle.Primary"
+                                                              Click="MoveToOnHireAsync" IsBusy="_saving" BusyText="Saving…" Disabled="_saving" />
+                                            }
+                                            <RadzenButton Text="Reject liability" ButtonStyle="ButtonStyle.Secondary"
+                                                          Click="@(() => RecordLiabilityAsync(LiabilityStatus.Rejected))" Disabled="_saving" />
+                                        }
+                                        else
+                                        {
+                                            <RadzenButton Text="Accept liability" ButtonStyle="ButtonStyle.Secondary"
+                                                          Click="@(() => RecordLiabilityAsync(LiabilityStatus.Accepted))" Disabled="_saving" />
+                                        }
+
+                                        <RadzenButton Text="Reject claim" ButtonStyle="ButtonStyle.Danger"
+                                                      Click="RejectClaimAsync" Disabled="_saving" />
+                                    }
+                                    else if (_claim.Status == ClaimStatus.HireEnded)
+                                    {
+                                        <RadzenButton Text="Open payment pack" ButtonStyle="ButtonStyle.Secondary" Icon="receipt_long"
+                                                      Click="@(() => Navigation.NavigateTo($"/claims/{Id}/payment-pack"))" />
+                                    }
+                                </div>
+                                <p class="inline-note">@StatusGuidance()</p>
+                            </RadzenCard>
+
+                            <RadzenCard>
+                                <h2 class="section-title">Repair tracking</h2>
+                                <div class="field-row">
+                                    <div class="field">
+                                        <label for="repair-status">Repair status</label>
+                                        <RadzenDropDown TValue="RepairStatus" id="repair-status" Data="_repairOptions"
+                                                        TextProperty="Text" ValueProperty="Value" @bind-Value="_repairStatus" />
+                                    </div>
+                                    <div class="field">
+                                        <label for="expected-repair">Expected repair date</label>
+                                        <RadzenDatePicker TValue="DateTime?" id="expected-repair" @bind-Value="_expectedRepairDate"
+                                                          DateFormat="dd/MM/yyyy" AllowClear="true" Min="@UiFormat.ToDateTime(_today)" />
+                                    </div>
+                                </div>
+                                @if (_repairError is not null)
+                                {
+                                    <p class="field-error">@_repairError</p>
+                                }
+                                <RadzenButton Text="Save repair tracking" ButtonStyle="ButtonStyle.Secondary"
+                                              Click="SaveRepairAsync" IsBusy="_saving" BusyText="Saving…" Disabled="_saving" />
+                            </RadzenCard>
+                        </div>
+                    </div>
+                </div>
+            </RadzenTabsItem>
+
+            <RadzenTabsItem Text="Hire">
+                <div class="tab-panel">
+                    @if (Hire is null)
+                    {
+                        @if (_claim.Status == ClaimStatus.LiabilityReview && _claim.Liability == LiabilityStatus.Accepted)
+                        {
+                            <RadzenCard>
+                                <h2 class="section-title">Allocate a vehicle</h2>
+                                <p class="muted small">
+                                    The vehicle must be licensed by @_claim.Driver.LicensingAuthority.ToDisplayText(), have a valid plate on the
+                                    start date, and have no overlapping hire.
+                                </p>
+                                <div class="field-row">
+                                    <div class="field">
+                                        <label for="allocate-vehicle">Vehicle</label>
+                                        <RadzenDropDown TValue="int" id="allocate-vehicle" Data="_vehicles" TextProperty="Registration"
+                                                        ValueProperty="Id" @bind-Value="_selectedVehicleId" Placeholder="Choose a vehicle" />
+                                        @if (SelectedVehicle is Vehicle v)
+                                        {
+                                            <p class="small muted">
+                                                @v.Class.ToDisplayText() · @v.LicensingAuthority.ToDisplayText() · @Formats.Money(v.DailyRate)/day ·
+                                                plate expires @Formats.Date(v.PlateExpiry) · MOT @v.MotStatus.ToDisplayText() · tax @v.TaxStatus.ToDisplayText()
+                                            </p>
+                                        }
+                                    </div>
+                                    <div class="field">
+                                        <label for="hire-start">Hire start date</label>
+                                        <RadzenDatePicker TValue="DateTime?" id="hire-start" @bind-Value="_hireStartDate" DateFormat="dd/MM/yyyy" />
+                                    </div>
+                                </div>
+                                @if (_hireError is not null)
+                                {
+                                    <p class="field-error">@_hireError</p>
+                                }
+                                <div class="actions-row">
+                                    <RadzenButton Text="Allocate vehicle" ButtonStyle="ButtonStyle.Primary"
+                                                  Click="AllocateAsync" IsBusy="_saving" BusyText="Saving…" Disabled="_saving" />
+                                </div>
+                            </RadzenCard>
+                        }
+                        else
+                        {
+                            <RadzenCard>
+                                <div class="empty-state">
+                                    <strong>No hire recorded.</strong>
+                                    <span>@NoHireGuidance()</span>
+                                    @if (_claim.Status != ClaimStatus.Rejected && _claim.Status != ClaimStatus.Invoiced)
+                                    {
+                                        <RadzenButton Text="Go to Summary" ButtonStyle="ButtonStyle.Secondary" Click="GoToSummary" />
+                                    }
+                                </div>
+                            </RadzenCard>
+                        }
+                    }
+                    else
+                    {
+                        <div class="card-stack">
+                            <RadzenCard>
+                                <h2 class="section-title">Hire and vehicle</h2>
+                                <dl class="detail-grid">
+                                    <div>
+                                        <dt>Vehicle</dt>
+                                        <dd>@Hire.Vehicle.Registration</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Class and authority</dt>
+                                        <dd>@Hire.Vehicle.Class.ToDisplayText() · @Hire.Vehicle.LicensingAuthority.ToDisplayText()</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Plate expiry</dt>
+                                        <dd>@Formats.Date(Hire.Vehicle.PlateExpiry)</dd>
+                                    </div>
+                                    <div>
+                                        <dt>MOT and tax status</dt>
+                                        <dd>
+                                            MOT @Hire.Vehicle.MotStatus.ToDisplayText() · Tax @Hire.Vehicle.TaxStatus.ToDisplayText()
+                                            <div class="small muted">Seeded data — not a live look-up.</div>
+                                        </dd>
+                                    </div>
+                                    <div>
+                                        <dt>Hire start</dt>
+                                        <dd>@Formats.Date(Hire.StartDate)</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Hire end</dt>
+                                        <dd>@(Hire.EndDate is DateOnly end ? Formats.Date(end) : "Open hire")</dd>
+                                    </div>
+                                </dl>
+
+                                <div class="metric-grid">
+                                    <div class="metric">
+                                        <span class="label">Days</span>
+                                        <span class="value">@HireDays</span>
+                                    </div>
+                                    <div class="metric">
+                                        <span class="label">Daily rate (saved)</span>
+                                        <span class="value">@Formats.Money(Hire.DailyRate)</span>
+                                    </div>
+                                    <div class="metric">
+                                        <span class="label">@(Hire.EndDate is null ? "Accrued charge" : "Charge")</span>
+                                        <span class="value">@Formats.Money(Charge)</span>
+                                    </div>
+                                </div>
+
+                                @if (PeriodLevel != HirePeriodLevel.None)
+                                {
+                                    <RadzenAlert AlertStyle="@(PeriodLevel == HirePeriodLevel.Alert ? AlertStyle.Danger : AlertStyle.Warning)" AllowClose="false">
+                                        @PeriodLevel.ToDisplayText() — this hire is @HireDays days old.
+                                    </RadzenAlert>
+                                }
+                            </RadzenCard>
+
+                            @if (_claim.Status == ClaimStatus.OnHire && Hire.EndDate is null)
+                            {
+                                <RadzenCard>
+                                    <h2 class="section-title">End hire</h2>
+                                    <div class="field-row">
+                                        <div class="field">
+                                            <label for="hire-end">End date</label>
+                                            <RadzenDatePicker TValue="DateTime?" id="hire-end" @bind-Value="_endDate" DateFormat="dd/MM/yyyy"
+                                                              Min="@UiFormat.ToDateTime(Hire.StartDate)" Max="@UiFormat.ToDateTime(_today)" />
+                                        </div>
+                                    </div>
+                                    @if (_endHireError is not null)
+                                    {
+                                        <p class="field-error">@_endHireError</p>
+                                    }
+                                    <div class="actions-row">
+                                        <RadzenButton Text="End hire" ButtonStyle="ButtonStyle.Primary"
+                                                      Click="EndHireAsync" IsBusy="_saving" BusyText="Saving…" Disabled="_saving" />
+                                    </div>
+                                </RadzenCard>
+                            }
+                            else if (_claim.Status == ClaimStatus.LiabilityReview)
+                            {
+                                <RadzenCard>
+                                    <p class="inline-note" style="margin-top: 0;">The hire is allocated. Move the claim to On hire from the Summary tab.</p>
+                                    <RadzenButton Text="Go to Summary" ButtonStyle="ButtonStyle.Secondary" Click="GoToSummary" />
+                                </RadzenCard>
+                            }
+                        </div>
+                    }
+                </div>
+            </RadzenTabsItem>
+
+            <RadzenTabsItem Text="Tasks">
+                <div class="tab-panel card-stack">
+                    <RadzenCard>
+                        <h2 class="section-title">Add task</h2>
+                        <div class="field-row">
+                            <div class="field">
+                                <label for="task-title">Task title</label>
+                                <RadzenTextBox id="task-title" @bind-Value="_newTaskTitle" Placeholder="e.g. Chase liability" />
+                            </div>
+                            <div class="field">
+                                <label for="task-due">Due date</label>
+                                <RadzenDatePicker TValue="DateTime?" id="task-due" @bind-Value="_newTaskDue" DateFormat="dd/MM/yyyy" />
+                            </div>
+                        </div>
+                        @if (_taskError is not null)
+                        {
+                            <p class="field-error">@_taskError</p>
+                        }
+                        <div class="actions-row">
+                            <RadzenButton Text="Add task" Icon="add_task" ButtonStyle="ButtonStyle.Primary"
+                                          Click="AddTaskAsync" IsBusy="_saving" BusyText="Saving…" Disabled="_saving" />
+                        </div>
+                    </RadzenCard>
+
+                    <RadzenCard>
+                        <h2 class="section-title">Tasks</h2>
+                        @if (OrderedTasks.Count == 0)
+                        {
+                            <div class="empty-state">
+                                <strong>No tasks yet.</strong>
+                                <span>Add a task such as "Chase liability" with a due date so it appears on the dashboard when overdue.</span>
+                            </div>
+                        }
+                        else
+                        {
+                            <ul class="list-reset">
+                                @foreach (var task in OrderedTasks)
+                                {
+                                    <li class="list-row">
+                                        <div>
+                                            <strong>@task.Title</strong>
+                                            <div class="small muted">
+                                                Due @Formats.Date(task.DueDate)
+                                                @if (task.CompletedDate is DateOnly completed)
+                                                {
+                                                    <span> · completed @Formats.Date(completed)</span>
+                                                }
+                                            </div>
+                                        </div>
+                                        <div class="actions-row">
+                                            @if (task.CompletedDate is not null)
+                                            {
+                                                <span class="badge badge-invoiced">Completed</span>
+                                            }
+                                            else if (task.DueDate < _today)
+                                            {
+                                                <span class="badge badge-rejected">Overdue</span>
+                                                <RadzenButton Text="Complete" ButtonStyle="ButtonStyle.Secondary" Size="ButtonSize.Small"
+                                                              Click="@(() => CompleteTaskAsync(task))" Disabled="_saving" />
+                                            }
+                                            else
+                                            {
+                                                <span class="badge badge-review">Open</span>
+                                                <RadzenButton Text="Complete" ButtonStyle="ButtonStyle.Secondary" Size="ButtonSize.Small"
+                                                              Click="@(() => CompleteTaskAsync(task))" Disabled="_saving" />
+                                            }
+                                        </div>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </RadzenCard>
+                </div>
+            </RadzenTabsItem>
+
+            <RadzenTabsItem Text="History">
+                <div class="tab-panel">
+                    <RadzenCard>
+                        <h2 class="section-title">History</h2>
+                        @if (_claim.Events.Count == 0)
+                        {
+                            <div class="empty-state">
+                                <strong>No history yet.</strong>
+                                <span>Status changes, allocations, repairs and task activity appear here.</span>
+                            </div>
+                        }
+                        else
+                        {
+                            <RadzenTimeline>
+                                <Items>
+                                    @foreach (var ev in _claim.Events.OrderByDescending(e => e.Timestamp).ThenByDescending(e => e.Id))
+                                    {
+                                        <RadzenTimelineItem Text="@ev.Description" Label="@($"{UiFormat.Timestamp(ev.Timestamp)} · {ev.User}")" />
+                                    }
+                                </Items>
+                            </RadzenTimeline>
+                        }
+                    </RadzenCard>
+                </div>
+            </RadzenTabsItem>
+        </Tabs>
+    </RadzenTabs>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Claim? _claim;
+    private IReadOnlyList<Vehicle> _vehicles = [];
+    private bool _loading = true;
+    private bool _saving;
+    private string? _loadError;
+    private string? _actionError;
+    private int _activeTab;
+    private DateOnly _today;
+
+    private int _selectedVehicleId;
+    private DateTime? _hireStartDate;
+    private string? _hireError;
+    private DateTime? _endDate;
+    private string? _endHireError;
+
+    private RepairStatus _repairStatus;
+    private DateTime? _expectedRepairDate;
+    private string? _repairError;
+
+    private string _newTaskTitle = string.Empty;
+    private DateTime? _newTaskDue;
+    private string? _taskError;
+
+    private readonly List<Option<RepairStatus>> _repairOptions =
+        [.. Enum.GetValues<RepairStatus>().Select(s => new Option<RepairStatus>(s.ToDisplayText(), s))];
+
+    private Hire? Hire => _claim?.Hires.FirstOrDefault();
+
+    private Vehicle? SelectedVehicle => _vehicles.FirstOrDefault(v => v.Id == _selectedVehicleId);
+
+    private int HireDays => Hire is null ? 0 : HireCalculator.HireDays(Hire, _today);
+
+    private decimal Charge => Hire is null ? 0m : HireCalculator.Charge(Hire, _today);
+
+    private HirePeriodLevel PeriodLevel => Hire is null ? HirePeriodLevel.None : HireCalculator.PeriodLevel(HireDays);
+
+    private List<ClaimTask> OrderedTasks => _claim?.Tasks
+        .OrderBy(t => t.CompletedDate.HasValue)
+        .ThenBy(t => t.DueDate)
+        .ThenBy(t => t.Id)
+        .ToList() ?? [];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        _loadError = null;
+        try
+        {
+            _today = DateOnly.FromDateTime(TimeProvider.GetLocalNow().DateTime);
+            _vehicles = await Query.GetVehiclesAsync();
+            await LoadClaimAsync(initializeForms: true);
+        }
+        catch (Exception ex)
+        {
+            _loadError = $"Could not load the claim: {ex.Message}";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task LoadClaimAsync(bool initializeForms = false)
+    {
+        _claim = await Query.GetClaimAsync(Id);
+        if (_claim is null)
+        {
+            return;
+        }
+
+        _today = DateOnly.FromDateTime(TimeProvider.GetLocalNow().DateTime);
+        if (initializeForms)
+        {
+            _hireStartDate = UiFormat.ToDateTime(_today);
+            _endDate = UiFormat.ToDateTime(_today);
+            _newTaskDue = UiFormat.ToDateTime(_today.AddDays(3));
+        }
+
+        _repairStatus = _claim.RepairStatus;
+        _expectedRepairDate = UiFormat.ToDateTime(_claim.ExpectedRepairDate);
+    }
+
+    private void OnTabChanged(int index) => _activeTab = index;
+
+    private void GoToSummary() => _activeTab = 0;
+
+    private void DismissActionError() => _actionError = null;
+
+    private async Task RunActionAsync(Func<Task<OperationResult>> action, string successMessage)
+    {
+        if (_saving)
+        {
+            return;
+        }
+
+        _actionError = null;
+        _saving = true;
+        try
+        {
+            var result = await action();
+            if (result.IsSuccess)
+            {
+                NotifySuccess(successMessage);
+                await LoadClaimAsync();
+            }
+            else
+            {
+                NotifyRefused(result.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            NotifyRefused($"Something went wrong: {ex.Message}");
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private Task StartLiabilityReviewAsync() =>
+        RunActionAsync(() => Service.StartLiabilityReviewAsync(Id), "Claim moved to Liability review.");
+
+    private Task RecordLiabilityAsync(LiabilityStatus liability) =>
+        RunActionAsync(() => Service.RecordLiabilityAsync(Id, liability), $"Liability recorded as {liability.ToDisplayText()}.");
+
+    private Task MoveToOnHireAsync() =>
+        RunActionAsync(() => Service.MoveToOnHireAsync(Id), "Claim moved to On hire.");
+
+    private async Task RejectClaimAsync()
+    {
+        if (_claim is null || _saving)
+        {
+            return;
+        }
+
+        var confirmed = await Dialog.Confirm(
+            $"Reject claim {_claim.Reference}? Rejection is final and the claim cannot be reopened.",
+            "Reject claim");
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        await RunActionAsync(() => Service.RejectClaimAsync(Id), "Claim rejected.");
+    }
+
+    private async Task AllocateAsync()
+    {
+        if (_saving || _claim is null)
+        {
+            return;
+        }
+
+        _hireError = null;
+        _actionError = null;
+        if (SelectedVehicle is not Vehicle vehicle)
+        {
+            _hireError = "Choose a vehicle to allocate.";
+            return;
+        }
+
+        if (_hireStartDate is not DateTime start)
+        {
+            _hireError = "Choose a hire start date.";
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            var result = await Service.AllocateVehicleAsync(Id, vehicle.Id, DateOnly.FromDateTime(start));
+            if (result.IsSuccess)
+            {
+                _selectedVehicleId = 0;
+                NotifySuccess($"Vehicle {vehicle.Registration} allocated.");
+                await LoadClaimAsync();
+            }
+            else
+            {
+                _hireError = result.Error;
+                NotifyRefused(result.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            _hireError = $"Something went wrong: {ex.Message}";
+            NotifyRefused(_hireError);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task EndHireAsync()
+    {
+        if (_saving || _claim is null || Hire is null)
+        {
+            return;
+        }
+
+        _endHireError = null;
+        _actionError = null;
+        if (_endDate is not DateTime end)
+        {
+            _endHireError = "Choose an end date.";
+            return;
+        }
+
+        var endDateOnly = DateOnly.FromDateTime(end);
+        var confirmed = await Dialog.Confirm(
+            $"End the hire on {Formats.Date(endDateOnly)}? This cannot be undone.",
+            "End hire");
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            var result = await Service.EndHireAsync(Id, endDateOnly);
+            if (result.IsSuccess)
+            {
+                NotifySuccess("Hire ended and claim moved to Hire ended.");
+                await LoadClaimAsync();
+            }
+            else
+            {
+                _endHireError = result.Error;
+                NotifyRefused(result.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            _endHireError = $"Something went wrong: {ex.Message}";
+            NotifyRefused(_endHireError);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task SaveRepairAsync()
+    {
+        if (_saving || _claim is null)
+        {
+            return;
+        }
+
+        _repairError = null;
+        _actionError = null;
+        var expected = _expectedRepairDate is DateTime value ? DateOnly.FromDateTime(value) : (DateOnly?)null;
+        _saving = true;
+        try
+        {
+            var result = await Service.UpdateRepairAsync(Id, _repairStatus, expected);
+            if (result.IsSuccess)
+            {
+                NotifySuccess("Repair tracking updated.");
+                await LoadClaimAsync();
+            }
+            else
+            {
+                _repairError = result.Error;
+                NotifyRefused(result.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            _repairError = $"Something went wrong: {ex.Message}";
+            NotifyRefused(_repairError);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task AddTaskAsync()
+    {
+        if (_saving || _claim is null)
+        {
+            return;
+        }
+
+        _taskError = null;
+        _actionError = null;
+        if (string.IsNullOrWhiteSpace(_newTaskTitle))
+        {
+            _taskError = "Enter a title for the task.";
+            return;
+        }
+
+        if (_newTaskDue is not DateTime due)
+        {
+            _taskError = "Choose a due date for the task.";
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            var result = await Service.AddTaskAsync(Id, _newTaskTitle, DateOnly.FromDateTime(due));
+            if (result.IsSuccess)
+            {
+                _newTaskTitle = string.Empty;
+                _newTaskDue = UiFormat.ToDateTime(_today.AddDays(3));
+                NotifySuccess("Task added.");
+                await LoadClaimAsync();
+            }
+            else
+            {
+                _taskError = result.Error;
+                NotifyRefused(result.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            _taskError = $"Something went wrong: {ex.Message}";
+            NotifyRefused(_taskError);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task CompleteTaskAsync(ClaimTask task)
+    {
+        if (_saving)
+        {
+            return;
+        }
+
+        var confirmed = await Dialog.Confirm($"Mark \"{task.Title}\" as complete? This cannot be undone.", "Complete task");
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        await RunActionAsync(() => Service.CompleteTaskAsync(Id, task.Id), $"Task completed: {task.Title}.");
+    }
+
+    private string StatusGuidance() => _claim?.Status switch
+    {
+        ClaimStatus.New => "Start liability review, then record the liability decision.",
+        ClaimStatus.LiabilityReview when _claim.Liability == LiabilityStatus.Pending => "Record whether liability is accepted or rejected.",
+        ClaimStatus.LiabilityReview when _claim.Liability == LiabilityStatus.Rejected => "Liability is marked as rejected. You can change it or reject the claim.",
+        ClaimStatus.LiabilityReview when Hire is null => "Liability is accepted. Allocate a vehicle on the Hire tab.",
+        ClaimStatus.LiabilityReview => "Hire allocated. Move the claim to On hire when ready.",
+        ClaimStatus.OnHire => "End the hire on the Hire tab when the replacement vehicle is returned.",
+        ClaimStatus.HireEnded => "Open the payment pack and mark it issued to move the claim to Invoiced.",
+        ClaimStatus.Invoiced => "Payment pack issued. This claim is complete.",
+        ClaimStatus.Rejected => "This claim was rejected. Rejection is final.",
+        _ => string.Empty,
+    };
+
+    private string NoHireGuidance() => _claim?.Status switch
+    {
+        ClaimStatus.New => "Start liability review on the Summary tab first.",
+        ClaimStatus.LiabilityReview when _claim.Liability != LiabilityStatus.Accepted => "Accept liability on the Summary tab before allocating a vehicle.",
+        ClaimStatus.HireEnded or ClaimStatus.Invoiced => "The hire has ended.",
+        ClaimStatus.Rejected => "This claim was rejected.",
+        _ => "A hire can be allocated once liability is accepted.",
+    };
+
+    private void NotifySuccess(string message) =>
+        Notification.Notify(new NotificationMessage
+        {
+            Severity = NotificationSeverity.Success,
+            Summary = message,
+            Duration = 3500,
+        });
+
+    private void NotifyRefused(string? message)
+    {
+        _actionError = message;
+        Notification.Notify(new NotificationMessage
+        {
+            Severity = NotificationSeverity.Error,
+            Summary = "Action refused",
+            Detail = message,
+            Duration = 6000,
+        });
+    }
+}

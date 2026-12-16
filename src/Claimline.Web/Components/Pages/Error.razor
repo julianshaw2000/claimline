@@ -1,0 +1,27 @@
+﻿@page "/Error"
+@using System.Diagnostics
+
+<PageTitle>Error — Claimline</PageTitle>
+
+<RadzenCard>
+    <div class="empty-state">
+        <strong>Something went wrong</strong>
+        <span>An error occurred while processing your request. Please try again.</span>
+        @if (ShowRequestId)
+        {
+            <span class="small muted">Request ID: @RequestId</span>
+        }
+        <a class="claimlink" href="/">Go to the dashboard</a>
+    </div>
+</RadzenCard>
+
+@code {
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    private string? RequestId { get; set; }
+    private bool ShowRequestId => !string.IsNullOrEmpty(RequestId);
+
+    protected override void OnInitialized() =>
+        RequestId = Activity.Current?.Id ?? HttpContext?.TraceIdentifier;
+}

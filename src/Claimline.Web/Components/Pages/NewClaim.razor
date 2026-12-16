@@ -1,0 +1,331 @@
+@page "/claims/new"
+@inject ClaimService Service
+@inject IClaimExtractor Extractor
+@inject TimeProvider TimeProvider
+@inject NotificationService Notification
+@inject NavigationManager Navigation
+
+<PageTitle>New claim — Claimline</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">New claim</h1>
+        <p class="page-subtitle">Take the first call note through driver, accident and review before saving.</p>
+    </div>
+    <div class="page-actions">
+        <RadzenButton Text="Back to claims" Icon="arrow_back" ButtonStyle="ButtonStyle.Light" Click="@(() => Navigation.NavigateTo("/claims"))" />
+    </div>
+</div>
+
+<RadzenCard>
+    <RadzenSteps SelectedIndex="_step" SelectedIndexChanged="OnStepChanged" ShowStepsButtons="false" AllowStepSelect="false">
+        <Steps>
+            <RadzenStepsItem Text="Call note">
+                <h2 class="section-title">Call note</h2>
+                <p class="muted small">
+                    Paste the first call note. <strong>Demo extraction</strong> fills a draft offline; every field is editable
+                    and nothing is saved until you review it.
+                </p>
+                <div class="field">
+                    <label for="call-note">Call note</label>
+                    <RadzenTextArea id="call-note" @bind-Value="_draft.CallNote" Rows="8" Placeholder="Paste the call note here..." />
+                </div>
+                <div class="actions-row">
+                    <RadzenButton Text="Extract with Demo extraction" Icon="auto_awesome" ButtonStyle="ButtonStyle.Secondary" Click="ExtractAsync" />
+                    <span class="muted small">Demo extraction is an offline, deterministic stub.</span>
+                </div>
+                @if (_extractNotice is not null)
+                {
+                    <RadzenAlert AlertStyle="AlertStyle.Info" AllowClose="false" class="inline-note">@_extractNotice</RadzenAlert>
+                }
+            </RadzenStepsItem>
+
+            <RadzenStepsItem Text="Driver">
+                <h2 class="section-title">Driver</h2>
+                <div class="field-row">
+                    <div class="field">
+                        <label for="driver-name">Driver name</label>
+                        <RadzenTextBox id="driver-name" @bind-Value="_draft.DriverName" />
+                        @if (Err(nameof(ClaimDraft.DriverName)) is string nameError)
+                        {
+                            <p class="field-error">@nameError</p>
+                        }
+                    </div>
+                    <div class="field">
+                        <label for="driver-phone">Phone</label>
+                        <RadzenTextBox id="driver-phone" @bind-Value="_draft.DriverPhone" />
+                        @if (Err(nameof(ClaimDraft.DriverPhone)) is string phoneError)
+                        {
+                            <p class="field-error">@phoneError</p>
+                        }
+                    </div>
+                </div>
+                <div class="field-row">
+                    <div class="field">
+                        <label for="driver-authority">Licensing authority</label>
+                        <RadzenDropDown TValue="LicensingAuthority?" id="driver-authority" Data="_authorityOptions"
+                                        TextProperty="Text" ValueProperty="Value" @bind-Value="_draft.LicensingAuthority"
+                                        Placeholder="Choose an authority" />
+                        @if (Err(nameof(ClaimDraft.LicensingAuthority)) is string authorityError)
+                        {
+                            <p class="field-error">@authorityError</p>
+                        }
+                    </div>
+                    <div class="field">
+                        <label for="driver-badge">Badge number</label>
+                        <RadzenTextBox id="driver-badge" @bind-Value="_draft.BadgeNumber" />
+                        @if (Err(nameof(ClaimDraft.BadgeNumber)) is string badgeError)
+                        {
+                            <p class="field-error">@badgeError</p>
+                        }
+                    </div>
+                </div>
+            </RadzenStepsItem>
+
+            <RadzenStepsItem Text="Accident">
+                <h2 class="section-title">Accident</h2>
+                <div class="field-row">
+                    <div class="field">
+                        <label for="accident-date">Accident date</label>
+                        <RadzenDatePicker TValue="DateTime?" id="accident-date" @bind-Value="_accidentDate"
+                                          DateFormat="dd/MM/yyyy" Placeholder="dd/mm/yyyy" Max="@UiFormat.ToDateTime(_today)" />
+                        @if (Err(nameof(ClaimDraft.AccidentDate)) is string dateError)
+                        {
+                            <p class="field-error">@dateError</p>
+                        }
+                    </div>
+                    <div class="field">
+                        <label for="accident-location">Accident location</label>
+                        <RadzenTextBox id="accident-location" @bind-Value="_draft.AccidentLocation" />
+                        @if (Err(nameof(ClaimDraft.AccidentLocation)) is string locationError)
+                        {
+                            <p class="field-error">@locationError</p>
+                        }
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="insurer">Third-party insurer</label>
+                    <RadzenTextBox id="insurer" @bind-Value="_draft.ThirdPartyInsurer" />
+                    @if (Err(nameof(ClaimDraft.ThirdPartyInsurer)) is string insurerError)
+                    {
+                        <p class="field-error">@insurerError</p>
+                    }
+                </div>
+            </RadzenStepsItem>
+
+            <RadzenStepsItem Text="Review">
+                <h2 class="section-title">Review and save</h2>
+                <p class="muted small">Check the details below. Saving creates a New claim with liability Pending and a "Chase liability" task due in 3 days.</p>
+                <dl class="detail-grid">
+                    <div>
+                        <dt>Driver</dt>
+                        <dd>@_draft.DriverName</dd>
+                    </div>
+                    <div>
+                        <dt>Phone</dt>
+                        <dd>@_draft.DriverPhone</dd>
+                    </div>
+                    <div>
+                        <dt>Licensing authority</dt>
+                        <dd>@(_draft.LicensingAuthority?.ToDisplayText() ?? "—")</dd>
+                    </div>
+                    <div>
+                        <dt>Badge number</dt>
+                        <dd>@_draft.BadgeNumber</dd>
+                    </div>
+                    <div>
+                        <dt>Accident date</dt>
+                        <dd>@Formats.Date(_draft.AccidentDate)</dd>
+                    </div>
+                    <div>
+                        <dt>Accident location</dt>
+                        <dd>@_draft.AccidentLocation</dd>
+                    </div>
+                    <div>
+                        <dt>Third-party insurer</dt>
+                        <dd>@_draft.ThirdPartyInsurer</dd>
+                    </div>
+                </dl>
+                @if (!string.IsNullOrWhiteSpace(_draft.CallNote))
+                {
+                    <div class="field">
+                        <span class="small muted">Call note</span>
+                        <p style="white-space: pre-wrap; margin: 0.2rem 0 0;">@_draft.CallNote</p>
+                    </div>
+                }
+                @if (_saveError is not null)
+                {
+                    <RadzenAlert AlertStyle="AlertStyle.Danger" AllowClose="false" class="inline-note">@_saveError</RadzenAlert>
+                }
+            </RadzenStepsItem>
+        </Steps>
+    </RadzenSteps>
+
+    <div class="actions-row" style="margin-top: 1rem;">
+        @if (_step > 0)
+        {
+            <RadzenButton Text="Back" Icon="arrow_back" ButtonStyle="ButtonStyle.Light" Click="Back" Disabled="_saving" />
+        }
+        @if (_step < 3)
+        {
+            <RadzenButton Text="Next" Icon="arrow_forward" ButtonStyle="ButtonStyle.Primary" Click="Next" />
+        }
+        else
+        {
+            <RadzenButton Text="Save claim" Icon="save" ButtonStyle="ButtonStyle.Primary" Click="SaveAsync"
+                          IsBusy="_saving" BusyText="Saving…" Disabled="_saving" />
+        }
+    </div>
+</RadzenCard>
+
+@code {
+    private int _step;
+    private ClaimDraft _draft = new();
+    private DateTime? _accidentDate;
+    private DateOnly _today;
+    private readonly Dictionary<string, string> _errors = [];
+    private string? _extractNotice;
+    private string? _saveError;
+    private bool _saving;
+
+    private readonly List<Option<LicensingAuthority?>> _authorityOptions =
+        [.. Enum.GetValues<LicensingAuthority>().Select(a => new Option<LicensingAuthority?>(a.ToDisplayText(), a))];
+
+    protected override void OnInitialized()
+    {
+        _today = DateOnly.FromDateTime(TimeProvider.GetLocalNow().DateTime);
+    }
+
+    private string? Err(string field) => _errors.TryGetValue(field, out var message) ? message : null;
+
+    private void OnStepChanged(int index) => _step = index;
+
+    private void ExtractAsync()
+    {
+        var note = _draft.CallNote ?? string.Empty;
+        var extracted = Extractor.Extract(note, _today);
+        _draft = extracted;
+        _draft.CallNote = note;
+        _accidentDate = UiFormat.ToDateTime(extracted.AccidentDate);
+        _errors.Clear();
+        _extractNotice = "Demo extraction filled a draft from the note. Check every field before continuing.";
+        Notification.Notify(new NotificationMessage
+        {
+            Severity = NotificationSeverity.Info,
+            Summary = "Demo extraction",
+            Detail = _extractNotice,
+            Duration = 4000,
+        });
+    }
+
+    private void Back()
+    {
+        _saveError = null;
+        _errors.Clear();
+        _step = Math.Max(0, _step - 1);
+    }
+
+    private void Next()
+    {
+        _saveError = null;
+        if (_step == 1 && !ValidateFields(DriverFields))
+        {
+            return;
+        }
+
+        if (_step == 2 && !ValidateFields(AccidentFields))
+        {
+            return;
+        }
+
+        _errors.Clear();
+        _step = Math.Min(3, _step + 1);
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_saving)
+        {
+            return;
+        }
+
+        _saveError = null;
+        if (!ValidateAll())
+        {
+            _step = _errors.Keys.Any(DriverFields.Contains) ? 1 : 2;
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            var result = await Service.CreateClaimAsync(_draft);
+            if (result.IsSuccess)
+            {
+                Notification.Notify(new NotificationMessage
+                {
+                    Severity = NotificationSeverity.Success,
+                    Summary = "Claim created",
+                    Detail = "The claim was saved with a Chase liability task.",
+                    Duration = 4000,
+                });
+                Navigation.NavigateTo($"/claims/{result.Value}");
+                return;
+            }
+
+            _saveError = result.Error;
+            Notification.Notify(new NotificationMessage
+            {
+                Severity = NotificationSeverity.Error,
+                Summary = "Claim not saved",
+                Detail = result.Error,
+                Duration = 6000,
+            });
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private static readonly HashSet<string> DriverFields =
+    [
+        nameof(ClaimDraft.DriverName),
+        nameof(ClaimDraft.DriverPhone),
+        nameof(ClaimDraft.LicensingAuthority),
+        nameof(ClaimDraft.BadgeNumber),
+    ];
+
+    private static readonly HashSet<string> AccidentFields =
+    [
+        nameof(ClaimDraft.AccidentDate),
+        nameof(ClaimDraft.AccidentLocation),
+        nameof(ClaimDraft.ThirdPartyInsurer),
+    ];
+
+    private void SyncDate() => _draft.AccidentDate = _accidentDate is DateTime value ? DateOnly.FromDateTime(value) : null;
+
+    private bool ValidateFields(HashSet<string> fields)
+    {
+        SyncDate();
+        _errors.Clear();
+        foreach (var error in ClaimDraftValidator.Validate(_draft, _today).Where(e => fields.Contains(e.Field)))
+        {
+            _errors[error.Field] = error.Message;
+        }
+
+        return _errors.Count == 0;
+    }
+
+    private bool ValidateAll()
+    {
+        SyncDate();
+        _errors.Clear();
+        foreach (var error in ClaimDraftValidator.Validate(_draft, _today))
+        {
+            _errors[error.Field] = error.Message;
+        }
+
+        return _errors.Count == 0;
+    }
+}

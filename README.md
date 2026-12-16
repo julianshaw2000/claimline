@@ -1,0 +1,129 @@
+# Claimline
+
+Demo web app for taxi credit hire claims. It takes one claim from first call to payment pack in a five-minute walkthrough. All data is fictional.
+
+The full specification is in [spec.md](spec.md).
+
+## Stack
+
+- .NET 10, C#, Blazor Web App with interactive server rendering
+- Radzen Blazor components (material3 theme, light and dark appearance)
+- EF Core with SQL Server, code-first migrations
+- xUnit tests for `Claimline.Core`
+- Docker and Render configuration
+
+## Solution layout
+
+| Project | Contents |
+| --- | --- |
+| `src/Claimline.Web` | Pages, layout, Radzen setup, sign-in |
+| `src/Claimline.Core` | Entities, business rules, calculator, extractor, interfaces (no EF or UI references) |
+| `src/Claimline.Data` | DbContext, migrations, services, seed |
+| `tests/Claimline.Tests` | Unit tests for Core rules and the demo extractor |
+
+## Local setup
+
+### 1. Database
+
+The development settings connect to a local SQL Server Express instance with Windows authentication:
+
+```
+Server=.\SQLEXPRESS;Database=Claimline;Trusted_Connection=True;TrustServerCertificate=True
+```
+
+You can change `ConnectionStrings:Default` in `src/Claimline.Web/appsettings.Development.json`, or override it with the `ConnectionStrings__Default` environment variable.
+
+To use the Docker SQL Server instead:
+
+```bash
+cp .env.example .env          # edit MSSQL_SA_PASSWORD (never commit .env)
+docker compose up -d db
+```
+
+Then set `ConnectionStrings__Default` to the Docker connection string shown in `.env.example`.
+
+Migrations and the demo seed run automatically at startup. The seed runs only when the `Claims` table is empty. Startup retries the database connection with back-off so a slow-starting database does not crash the app.
+
+### 2. Demo password
+
+Sign-in uses one shared password from `Demo__Password`. Locally, store it in user-secrets (nothing is committed):
+
+```bash
+dotnet user-secrets set "Demo:Password" "choose-a-local-demo-password" --project src/Claimline.Web
+```
+
+Or set the `Demo__Password` environment variable. If it is missing or empty, all sign-ins are refused (fail closed).
+
+### 3. Run
+
+```bash
+dotnet tool restore
+dotnet build
+dotnet test
+dotnet run --project src/Claimline.Web
+```
+
+Open the URL shown in the console, sign in with the demo password, and the seeded claims load.
+
+Migrations:
+
+```bash
+dotnet ef migrations add <Name> --project src/Claimline.Data --startup-project src/Claimline.Web
+```
+
+## Five-minute walkthrough
+
+1. **Sign in** with the demo password.
+2. **Dashboard** shows open claims, vehicles on hire, accrued charges, two overdue tasks and the hire period alerts (CL-0013 over 28 days, CL-0014 over 14 days).
+3. **Claims** — search for "Gina", filter by status/liability, sort columns and page through the server-side grid. Click a row (or its Open button) to open a claim.
+4. **CL-0007** (Liability review, liability accepted, no hire): on **Hire**, allocate a vehicle; try a vehicle from another authority first to see the rule's refusal reason. Move to **On hire** from Summary, end the hire on **Hire** (confirm dialog), then open the **Payment pack** and mark it issued to move the claim to **Invoiced**.
+5. **New claim** — paste a call note, for example:
+
+   ```
+   Driver: Jamie Sample
+   Phone: 07000 000123
+   Authority: Westmere
+   Badge: WM-9001
+   Accident date: 14/12/2026
+   Location: Example Road, Westmere
+   Insurer: Fictional Insurance Ltd
+   ```
+
+   Use **Extract with Demo extraction** (offline, deterministic stub), check each step, and save. The claim starts as New with a "Chase liability" task due in 3 days.
+6. **Tasks** tab: add a task, complete one (with confirmation). Every change writes a history event shown on the **History** timeline.
+7. **Fleet** shows availability, utilisation, plate expiry warnings and seeded MOT/tax status labelled "not a live look-up". **Fleet calendar** shows hires in month, week and list views.
+8. Use the appearance toggle in the header for light/dark mode, and **Sign out** to end the session.
+
+## Seeded data
+
+- 30 claims across every status (New, Liability review, On hire, Hire ended, Invoiced, Rejected)
+- 12 vehicles across 3 invented licensing authorities (Northbrook, Eastgate, Westmere)
+- One expired plate (NB24 DDD) and one expiring within 30 days (EG32 FFF)
+- Exactly two overdue tasks (CL-0005 and CL-0006)
+- Open hires over 14 days (CL-0014) and over 28 days (CL-0013), plus shorter open hires
+- A Liability review claim with liability accepted and no hire (CL-0007, ready to allocate), an On hire claim ready to end, and a Hire ended claim ready for the payment pack
+
+All names, phone numbers, registrations and insurers are invented.
+
+## Tests
+
+`tests/Claimline.Tests` covers R1–R8 and R10, including the boundaries: same-day hire is 1 day, adjacent hires do not overlap, a plate expiring on the start date is still valid, and 14 vs 15 / 28 vs 29 days. It also covers the deterministic demo extractor and draft validation.
+
+```bash
+dotnet test
+```
+
+## Hosting on Render
+
+- `Dockerfile` is a multi-stage build using the .NET 10 SDK and ASP.NET images.
+- `render.yaml` defines `claimline-web` and the private SQL Server service `claimline-db` (same configuration as spec.md section 10).
+- Environment variables `ConnectionStrings__Default` and `Demo__Password` are marked `sync: false` and must be set in the Render dashboard. Never commit them.
+- Set the connection string to the database service's internal address with `TrustServerCertificate=True`. SQL Server on a Render disk is untested; if it fails on file permissions, point the connection string at Azure SQL instead.
+- `/health` is open (returns `ok`) for the Render health check. Migrations and seeding run at startup.
+
+## Notes on implementation choices
+
+- **Radzen version:** `Radzen.Blazor` 8.0.3 is used because it is the last free version that ships the material3 theme assets (material3 became a paid theme in later versions). Radzen 8.0.3 does not list `material3` among its embedded theme names, so `/css/*` and `/fonts/*` requests are redirected to the packaged `_content/Radzen.Blazor/...` assets in `Program.cs`.
+- **Sign-in page:** served as a small static HTML form from `/login` (styled with the Radzen material3 theme) so the cookie can be set on a normal HTTP form post; all other screens use Radzen components.
+- **Business rules:** all rules live in `Claimline.Core` (`ClaimWorkflow`, `AllocationRules`, `HireCalculator`, `ClaimRules`, `ClaimDraftValidator`, `DemoClaimExtractor`) and return plain-English refusal reasons.
+- **Today:** `TimeProvider` is injected throughout; tests pass fixed dates and do not need an extra package.
