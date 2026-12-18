@@ -538,6 +538,24 @@ a:focus-visible,
     width: 100%;
 }
 
+/* Radzen 8.0.3 material3 has no popup close animation, but Radzen.closePopup
+   only hides a popup on its animationend event. Give closing popups a short
+   fade so selecting an option (dropdown, date picker, etc.) actually closes it. */
+@keyframes claimline-popup-close {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
+
+.rz-popup.rz-close {
+    animation: claimline-popup-close 0.12s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rz-popup.rz-close {
+        animation-duration: 0.01s;
+    }
+}
+
 /* Responsive: laptop and tablet */
 @media (max-width: 960px) {
     .stat-grid {

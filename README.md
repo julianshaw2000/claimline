@@ -4,6 +4,10 @@ Demo web app for taxi credit hire claims. It takes one claim from first call to 
 
 The full specification is in [spec.md](spec.md).
 
+## Stack note
+
+This demo was deliberately built on the same stack as the interview team — .NET 10, a Blazor Web App with interactive server rendering, Radzen Blazor, EF Core and PostgreSQL — so the architecture and trade-offs can be discussed in the environment the role uses. The stack is made up of public frameworks and libraries only. Claimline is a standalone demonstration, not the organisation's product: the product, rules, names, vehicles and data are fictional and were created for this demo.
+
 ## Stack
 
 - .NET 10, C#, Blazor Web App with interactive server rendering
@@ -20,6 +24,47 @@ The full specification is in [spec.md](spec.md).
 | `src/Claimline.Core` | Entities, business rules, calculator, extractor, interfaces (no EF or UI references) |
 | `src/Claimline.Data` | DbContext, migrations, services, seed |
 | `tests/Claimline.Tests` | Unit tests for Core rules and the demo extractor |
+
+## Architecture
+
+Claimline is a **layered monolith** with dependencies pointing inward: `Claimline.Web` → `Claimline.Data` → `Claimline.Core`. Core references neither EF Core nor ASP.NET Core, so the business rules can be tested without a database or web host.
+
+### Web layer — `src/Claimline.Web`
+
+- **Blazor Web App with Interactive Server rendering.** Components run on the server and talk to the browser over a SignalR circuit; there is no separate JavaScript SPA or page API. [App.razor](src/Claimline.Web/Components/App.razor) sets `@rendermode="InteractiveServer"` on `Routes` and `HeadOutlet`.
+- **Razor pages call services through dependency injection.** Shared components and layout live in `Components/Shared` and `Components/Layout`; [Routes.razor](src/Claimline.Web/Components/Routes.razor) uses `AuthorizeRouteView`, and [\_Imports.razor](src/Claimline.Web/Components/_Imports.razor) applies `[Authorize]` to pages.
+- **Server-side data grid.** [Claims.razor](src/Claimline.Web/Components/Pages/Claims.razor) maps the Radzen grid's `LoadData` callback to a request DTO; filtering, sorting and paging execute in PostgreSQL rather than in the browser.
+- **Composition root and HTTP endpoints.** [Program.cs](src/Claimline.Web/Program.cs) registers services, configures cookie authentication, the sign-in gate, antiforgery, HTTPS/HSTS and `/health`, `/login` and the authorised report CSV export endpoints. The login page is a small server-rendered HTML form so the auth cookie can be set on a normal form post.
+
+### Application and data layer — `src/Claimline.Data`
+
+- **Read/write separation (CQRS-lite).** [ClaimService.cs](src/Claimline.Data/ClaimService.cs) handles writes (one method per use case: validate against Core, mutate, append a `ClaimEvent`, save once). [ClaimQueryService.cs](src/Claimline.Data/ClaimQueryService.cs) handles reads with `AsNoTracking()` and projected DTOs; [ReportQueryService.cs](src/Claimline.Data/ReportQueryService.cs) serves the five reports.
+- **`IDbContextFactory`, not a scoped `DbContext`.** Every operation creates a short-lived `ClaimlineDbContext`. Blazor Server circuits are long-lived and handle concurrent events, so a circuit-scoped context would not be thread-safe.
+- **Result pattern.** Services return `OperationResult` / `OperationResult<T>` with a plain-English error for expected refusals; the UI displays that message verbatim. Exceptions are reserved for unexpected failures.
+- **Startup initialisation.** [DbInitializer.cs](src/Claimline.Data/DbInitializer.cs) applies migrations and seeds only when the claims table is empty, retrying with back-off for a cold database.
+
+### Domain layer — `src/Claimline.Core`
+
+- **Pure rules, no framework coupling.** [Rules.cs](src/Claimline.Core/Rules.cs) contains the claim workflow state machine (`ClaimWorkflow`), allocation and overlap checks (`AllocationRules`), and hire days, charge and warning levels (`HireCalculator` / `ClaimRules`). [Extraction.cs](src/Claimline.Core/Extraction.cs) holds draft validation and the deterministic `DemoClaimExtractor` behind `IClaimExtractor`. [Reports.cs](src/Claimline.Core/Reports.cs) holds the report calculations.
+- **Injected time.** `TimeProvider` is registered once and injected wherever "today" matters, so rules and reports are tested on fixed dates.
+- **Persistence model.** Entities are simple EF Core data carriers; [ClaimlineDbContext.cs](src/Claimline.Data/ClaimlineDbContext.cs) configures enum-as-string conversions, `decimal(18,2)` money, unique indexes (claim reference, vehicle registration, one hire per claim) and delete behaviour. Seeded dates are relative to today.
+
+### Cross-cutting
+
+- **Security:** shared demo password with fail-closed behaviour, constant-time comparison, HttpOnly SameSite=Lax cookie with sliding expiry, antiforgery on sign-in, defence-in-depth page authorisation, local-only return URLs, HTTPS redirection and HSTS outside development.
+- **Configuration:** connection string and password come from environment variables or user-secrets; no secrets are committed.
+- **Formatting:** en-GB culture throughout (dd/MM/yyyy dates and pounds).
+
+### Where to look first
+
+| Concern | File |
+| --- | --- |
+| DI, auth, middleware, endpoints | `src/Claimline.Web/Program.cs` |
+| Render mode, routing, layout | `src/Claimline.Web/Components/App.razor`, `Routes.razor`, `Layout/MainLayout.razor` |
+| Razor page calling services | `src/Claimline.Web/Components/Pages/Claims.razor`, `ClaimDetail.razor` |
+| Read/write services, context factory | `src/Claimline.Data/ClaimService.cs`, `ClaimQueryService.cs` |
+| Pure business rules | `src/Claimline.Core/Rules.cs` |
+| Rule tests | `tests/Claimline.Tests/RulesTests.cs` |
 
 ## Local setup
 

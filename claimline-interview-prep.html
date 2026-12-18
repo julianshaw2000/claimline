@@ -1,0 +1,702 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claimline Blazor Interview Prep</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Claimline interview prep — same identity as the brief, cue sheet and architecture report. */
+:root {
+  --paper: #ffffff;
+  --desk: #e9edea;
+  --ink: #13231d;
+  --muted: #56675f;
+  --accent: #0b5b44;
+  --accent-soft: #edf4f0;
+  --accent-line: #d3e2d9;
+  --rule: #d4ddd7;
+  --rule-strong: #b9c7bf;
+  --warn: #8a4b12;
+  --warn-soft: #fbf4ec;
+  --warn-line: #ead7c2;
+  --display: "Fraunces", Georgia, "Times New Roman", serif;
+  --body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "IBM Plex Mono", "Cascadia Mono", Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body {
+  margin: 0;
+  background: var(--desk);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 10pt;
+  line-height: 1.48;
+  padding: 24px 16px 40px;
+}
+.report { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.page {
+  position: relative;
+  width: 210mm;
+  height: 296mm;
+  padding: 12mm 15mm 8mm;
+  background: var(--paper);
+  box-shadow: 0 2px 6px rgba(19, 35, 29, 0.08), 0 16px 40px rgba(19, 35, 29, 0.13);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.cover::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 4.5mm;
+  background: var(--accent);
+}
+.cover { padding-top: 12.5mm; }
+
+.runhead {
+  display: flex;
+  justify-content: space-between;
+  gap: 6mm;
+  padding-bottom: 2mm;
+  margin-bottom: 4.6mm;
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--mono);
+  font-size: 6.6pt;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.runhead .sec { color: var(--accent); }
+.pagefoot {
+  margin-top: auto;
+  padding-top: 2mm;
+  border-top: 1px solid var(--rule);
+  display: flex;
+  justify-content: space-between;
+  gap: 4mm;
+  font-family: var(--mono);
+  font-size: 6.3pt;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+.pagefoot .accent { color: var(--accent); }
+
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 7.4pt;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 2.2mm;
+}
+h1 {
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 34pt;
+  line-height: 0.98;
+  letter-spacing: -0.018em;
+  margin: 0;
+}
+.subtitle {
+  font-family: var(--display);
+  font-size: 12.5pt;
+  font-weight: 500;
+  color: var(--muted);
+  margin: 1.8mm 0 0;
+}
+.meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8mm;
+  margin-top: 3mm;
+  padding-top: 2.2mm;
+  border-top: 2px solid var(--accent);
+  font-family: var(--mono);
+  font-size: 6.8pt;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.meta-row b { color: var(--ink); font-weight: 600; display: block; letter-spacing: 0.08em; text-transform: uppercase; font-size: 6pt; }
+.exec { font-size: 9.5pt; line-height: 1.48; margin: 2.8mm 0 2.6mm; max-width: 172mm; }
+.exec strong { color: var(--accent); font-weight: 600; }
+
+h2 {
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 15.5pt;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  margin: 0 0 2.2mm;
+  text-wrap: balance;
+}
+h2 .num {
+  font-family: var(--mono);
+  font-size: 7.6pt;
+  font-weight: 600;
+  color: var(--accent);
+  letter-spacing: 0.08em;
+  vertical-align: 0.32em;
+  margin-right: 2mm;
+}
+h3 { font-family: var(--body); font-size: 9.4pt; font-weight: 600; margin: 0 0 1.2mm; color: var(--ink); }
+p { margin: 0 0 2.2mm; }
+p:last-child { margin-bottom: 0; }
+section { margin-bottom: 3.6mm; }
+section:last-child { margin-bottom: 0; }
+code { font-family: var(--mono); font-size: 0.88em; color: var(--ink); }
+.lead { font-size: 9.1pt; color: var(--muted); margin-bottom: 2mm; }
+
+/* Definition cards */
+.defs { display: grid; grid-template-columns: 1fr 1fr; gap: 2.2mm 5mm; }
+.def {
+  border: 1px solid var(--rule);
+  border-radius: 1.6mm;
+  padding: 1.9mm 2.8mm;
+  background: #fcfdfc;
+}
+.def .term {
+  font-family: var(--mono);
+  font-size: 6.5pt;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+  display: block;
+  margin-bottom: 0.7mm;
+}
+.def p { font-size: 8.4pt; line-height: 1.44; color: var(--muted); margin: 0; }
+.def p b { color: var(--ink); font-weight: 600; }
+
+/* Startup chain */
+.chain { display: flex; align-items: stretch; gap: 0; margin: 2.2mm 0 1.4mm; }
+.chain .node {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--rule-strong);
+  border-radius: 1.4mm;
+  background: var(--paper);
+  padding: 1.5mm 1.6mm;
+  margin-right: 4.2mm;
+  position: relative;
+}
+.chain .node:last-child { margin-right: 0; }
+.chain .node::after {
+  content: "";
+  position: absolute;
+  right: -3.4mm;
+  top: 50%;
+  width: 2.6mm;
+  height: 1px;
+  background: var(--rule-strong);
+}
+.chain .node::before {
+  content: "";
+  position: absolute;
+  right: -3.9mm;
+  top: 50%;
+  width: 1.2mm;
+  height: 1.2mm;
+  border-top: 1px solid var(--rule-strong);
+  border-right: 1px solid var(--rule-strong);
+  transform: translateY(-50%) rotate(45deg);
+}
+.chain .node:last-child::after, .chain .node:last-child::before { display: none; }
+.chain .fname { font-family: var(--mono); font-size: 7.1pt; font-weight: 600; color: var(--ink); display: block; }
+.chain .frole { display: block; font-size: 6.9pt; line-height: 1.35; color: var(--muted); margin-top: 0.7mm; }
+.chain .node.start { border-color: var(--accent); background: var(--accent-soft); }
+
+/* Syntax strip */
+.syntax { display: flex; flex-wrap: wrap; gap: 1.3mm 1.8mm; margin-top: 1.8mm; }
+.syntax span {
+  font-size: 7.5pt;
+  line-height: 1.3;
+  color: var(--muted);
+  border: 1px solid var(--rule);
+  border-radius: 0.9mm;
+  padding: 0.9mm 1.7mm;
+  background: var(--paper);
+}
+.syntax b { font-family: var(--mono); font-size: 0.92em; color: var(--accent); font-weight: 600; margin-right: 0.6mm; }
+
+/* Walkthrough columns */
+.flow-box {
+  border: 1px solid var(--rule-strong);
+  border-radius: 1.8mm;
+  padding: 2.5mm 3mm 2.7mm;
+  background: #fcfdfc;
+}
+.flow-label {
+  font-family: var(--mono);
+  font-size: 6.2pt;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 2mm;
+}
+.steps { margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.steps li {
+  counter-increment: step;
+  position: relative;
+  padding: 0 0 1.55mm 7.6mm;
+  font-size: 8pt;
+  line-height: 1.42;
+  color: var(--muted);
+}
+.steps li:last-child { padding-bottom: 0; }
+.steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 4.6mm;
+  height: 4.6mm;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-family: var(--mono);
+  font-size: 6pt;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.steps li b { color: var(--ink); font-weight: 600; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 2.6mm 5mm; }
+.two > section { margin-bottom: 0; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; }
+th {
+  font-family: var(--mono);
+  font-size: 6.1pt;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: left;
+  padding: 0 2.2mm 1.1mm 0;
+  border-bottom: 1px solid var(--rule-strong);
+}
+td {
+  vertical-align: top;
+  padding: 1.22mm 2.2mm 1.22mm 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: 7.9pt;
+  line-height: 1.4;
+  color: var(--muted);
+}
+tr:last-child td { border-bottom: 0; padding-bottom: 0; }
+td strong { color: var(--ink); font-weight: 600; }
+td code { color: var(--ink); }
+.pattern-table td:first-child { width: 40mm; color: var(--ink); font-weight: 600; }
+.pattern-table td:nth-child(2) { width: 62mm; }
+
+/* Q&A */
+.qa { margin: 0; padding: 0; list-style: none; }
+.qa li {
+  padding: 1.15mm 0;
+  border-top: 1px solid var(--rule);
+  font-size: 7.9pt;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.qa li:first-child { border-top: 0; padding-top: 0; }
+.qa li:last-child { padding-bottom: 0; }
+.qa .q { display: block; color: var(--ink); font-weight: 600; font-size: 8pt; }
+.qa b { color: var(--ink); font-weight: 600; }
+
+/* Quotes / callouts */
+.script {
+  background: var(--accent-soft);
+  border-left: 2px solid var(--accent);
+  border-radius: 0 1.4mm 1.4mm 0;
+  padding: 2.6mm 3.2mm;
+  font-size: 8.8pt;
+  line-height: 1.48;
+  color: var(--ink);
+}
+.script + .script { margin-top: 2.2mm; }
+.script .lbl {
+  display: block;
+  font-family: var(--mono);
+  font-size: 6pt;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.7mm;
+}
+.warn {
+  background: var(--warn-soft);
+  border: 1px solid var(--warn-line);
+  border-radius: 1.6mm;
+  padding: 2.6mm 3.2mm;
+  font-size: 8.2pt;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.warn b { color: var(--warn); font-weight: 600; }
+
+.say-table td:first-child { width: 76mm; color: var(--warn); }
+.say-table td:first-child::before { content: "\2715  "; font-family: var(--mono); font-size: 0.85em; }
+.say-table td:last-child::before { content: "\2713  "; color: var(--accent); font-family: var(--mono); font-size: 0.85em; }
+.say-table td:last-child { color: var(--ink); }
+
+/* Closing checklist */
+ul.check { margin: 0; padding: 0; list-style: none; }
+ul.check li {
+  position: relative;
+  padding: 1.1mm 0 1.1mm 4.4mm;
+  border-top: 1px solid var(--rule);
+  font-size: 8.2pt;
+  line-height: 1.42;
+  color: var(--muted);
+}
+ul.check li:first-child { border-top: 0; padding-top: 0; }
+ul.check li:last-child { padding-bottom: 0; }
+ul.check li::before {
+  content: "";
+  position: absolute;
+  left: 0.3mm;
+  top: 2.1mm;
+  width: 2.1mm;
+  height: 2.1mm;
+  border: 1px solid var(--accent);
+  border-radius: 0.4mm;
+}
+ul.check li:first-child::before { top: 1mm; }
+ul.check b { color: var(--ink); font-weight: 600; }
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-top: 2px solid var(--accent);
+  border-bottom: 1px solid var(--rule);
+  margin-top: auto;
+}
+.figure { padding: 2mm 2.6mm 2.1mm; border-left: 1px solid var(--rule); }
+.figure:first-child { border-left: 0; padding-left: 0; }
+.figure .k {
+  display: block;
+  font-family: var(--mono);
+  font-size: 6pt;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 0.7mm;
+}
+.figure .v { display: block; font-family: var(--display); font-size: 13.5pt; font-weight: 600; line-height: 1.1; color: var(--ink); }
+.figure .s { display: block; font-size: 6.7pt; color: var(--muted); margin-top: 0.4mm; }
+
+@media screen and (max-width: 840px) {
+  body { padding: 12px 8px 24px; }
+  .page { width: 100%; height: auto; min-height: 0; padding: 20px 16px 18px; overflow: visible; }
+  .cover { padding-top: 24px; }
+  .defs, .two { grid-template-columns: 1fr; }
+  .chain { flex-direction: column; gap: 5px; }
+  .chain .node { margin-right: 0; }
+  .chain .node::after, .chain .node::before { display: none; }
+  .report { gap: 14px; }
+  .figures { grid-template-columns: 1fr 1fr; }
+}
+
+@page { size: A4; margin: 0; }
+@media print {
+  body { background: #fff; padding: 0; }
+  .report { display: block; }
+  .page {
+    margin: 0;
+    width: 210mm;
+    height: 296mm;
+    box-shadow: none;
+    break-after: page;
+  }
+  .page:last-child { break-after: auto; }
+}
+</style>
+</head>
+<body>
+<div class="report">
+
+  <!-- ============================= PAGE 1 ============================= -->
+  <article class="page cover">
+    <p class="eyebrow">Interview prep &nbsp;&middot;&nbsp; Blazor &amp; web architecture</p>
+    <h1>Claimline, explained</h1>
+    <p class="subtitle">A beginner&rsquo;s guide to discussing the Razor and Blazor architecture</p>
+    <div class="meta-row">
+      <div><b>Focus</b>What runs where, how a click travels, why boundaries sit there</div>
+      <div><b>Companions</b>Architecture report &middot; demo cue sheet &middot; one-page brief</div>
+      <div><b>Stack</b>.NET 10 &middot; Blazor Web App &middot; Radzen &middot; EF Core &middot; PostgreSQL</div>
+    </div>
+
+    <p class="exec">
+      You do not need to know every corner of Blazor. You need to explain the hosting model in your own words,
+      trace a page load and one write from browser to database and back, and say honestly which patterns the app
+      uses and which it leaves out.
+    </p>
+
+    <section>
+      <h2><span class="num">01</span>Razor and Blazor in plain terms</h2>
+      <div class="defs">
+        <div class="def">
+          <span class="term">Razor</span>
+          <p>The markup syntax in <code>.razor</code> files: HTML plus C# using <code>@</code>. It is how pages are written.</p>
+        </div>
+        <div class="def">
+          <span class="term">Blazor</span>
+          <p>The component framework. A page is a component; clicks and input changes call C# methods, and Blazor re-renders the changed parts of the UI.</p>
+        </div>
+        <div class="def">
+          <span class="term">Interactive Server</span>
+          <p><b>How this app renders.</b> Components run on the server, connected to the browser over a SignalR <b>circuit</b>. UI events go up, DOM updates come back. No JavaScript SPA and no separate page API.</p>
+        </div>
+        <div class="def">
+          <span class="term">Circuit lifetime</span>
+          <p>The first request prerenders HTML, then the circuit becomes interactive. A browser refresh recreates the circuit; component fields reset and data reloads from the route.</p>
+        </div>
+      </div>
+
+      <h3 style="margin-top:3mm">Startup chain in this codebase</h3>
+      <div class="chain">
+        <div class="node start"><span class="fname">Program.cs</span><span class="frole">DI, auth, middleware, endpoints</span></div>
+        <div class="node"><span class="fname">App.razor</span><span class="frole">HTML shell, render mode, blazor.web.js</span></div>
+        <div class="node"><span class="fname">Routes.razor</span><span class="frole">Router, AuthorizeRouteView, layout</span></div>
+        <div class="node"><span class="fname">MainLayout.razor</span><span class="frole">Header, sidebar, breadcrumb</span></div>
+        <div class="node"><span class="fname">Page .razor</span><span class="frole">e.g. Claims.razor, ClaimDetail.razor</span></div>
+      </div>
+      <div class="syntax">
+        <span><b>@page</b>route</span>
+        <span><b>@inject</b>service via DI</span>
+        <span><b>@bind-Value</b>two-way binding</span>
+        <span><b>@if</b>conditional render</span>
+        <span><b>OnInitialized</b>lifecycle hook</span>
+        <span><b>LoadData</b>async component event</span>
+        <span><b>_Imports.razor</b>shared usings + [Authorize]</span>
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="num">02</span>Two walkthroughs to rehearse</h2>
+      <div class="two">
+        <div class="flow-box">
+          <div class="flow-label">Loading /claims</div>
+          <ol class="steps">
+            <li><b>Gate.</b> Request passes cookie authentication and the sign-in gate in <code>Program.cs</code>.</li>
+            <li><b>Render.</b> <code>App.razor</code> prerenders the route; the interactive circuit starts.</li>
+            <li><b>Component.</b> <code>Claims.razor</code> renders toolbar and <code>RadzenDataGrid</code>.</li>
+            <li><b>Callback.</b> Grid calls <code>LoadData</code>; page calls <code>ClaimQueryService.GetClaimsAsync</code>.</li>
+            <li><b>Query.</b> Service gets a fresh context from <code>IDbContextFactory</code> and executes filter, search, sort and <code>Skip</code>/<code>Take</code> in PostgreSQL.</li>
+            <li><b>Render.</b> DTO rows and count return; Blazor updates the grid.</li>
+          </ol>
+        </div>
+        <div class="flow-box">
+          <div class="flow-label">Ending a hire</div>
+          <ol class="steps">
+            <li><b>Click.</b> Button in <code>ClaimDetail.razor</code>; confirm through <code>DialogService</code>.</li>
+            <li><b>Call.</b> <code>ClaimService.EndHireAsync(claimId, endDate)</code>.</li>
+            <li><b>Load.</b> Service creates its own <code>DbContext</code> from the factory and loads the claim.</li>
+            <li><b>Rule.</b> <code>ClaimWorkflow.CanEndHire</code> checks status, open hire and date rules.</li>
+            <li><b>Result.</b> Fail returns <code>OperationResult.Fail(reason)</code> and nothing is saved. Success sets the date, transitions status, appends a <code>ClaimEvent</code> and saves once.</li>
+            <li><b>Feedback.</b> Page shows a toast via <code>NotificationService</code> and reloads the claim.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <div class="figures">
+      <div class="figure"><span class="k">Rendering</span><span class="v">Interactive Server</span><span class="s">Components on server over a SignalR circuit</span></div>
+      <div class="figure"><span class="k">Layers</span><span class="v">Web &rarr; Data &rarr; Core</span><span class="s">Inward dependencies; Core has no EF or UI</span></div>
+      <div class="figure"><span class="k">Refusals</span><span class="v">OperationResult</span><span class="s">Plain-English errors as values, not exceptions</span></div>
+    </div>
+
+    <footer class="pagefoot">
+      <span>Claimline &middot; interview prep</span>
+      <span><span class="accent">&#9679;</span>&nbsp; Demo data only</span>
+      <span>Page 1 of 3</span>
+    </footer>
+  </article>
+
+  <!-- ============================= PAGE 2 ============================= -->
+  <article class="page">
+    <div class="runhead"><span class="sec">03&ndash;04 &nbsp;Patterns and likely questions</span><span>Claimline interview prep</span></div>
+
+    <section>
+      <h2><span class="num">03</span>Map the app to the patterns vocabulary</h2>
+      <p class="lead">
+        Honest framing beats buzzwords: <em>“It&rsquo;s a layered monolith applying some patterns pragmatically,
+        without pulling in MediatR or repositories that a demo this size doesn&rsquo;t need.”</em>
+      </p>
+      <table class="pattern-table">
+        <thead>
+          <tr><th>Pattern</th><th>Claimline reality</th><th>How to say it</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Clean Architecture / dependency rule</td>
+            <td>Partial. Web &rarr; Data &rarr; Core, inward only; Core has no EF or UI references. Not the five-project split.</td>
+            <td>“A layered monolith applying the dependency rule.”</td>
+          </tr>
+          <tr>
+            <td>Result pattern</td>
+            <td>Used. <code>OperationResult</code> and <code>OperationResult&lt;T&gt;</code> carry success or a plain-English error.</td>
+            <td>“Rule refusals are values, not exceptions.”</td>
+          </tr>
+          <tr>
+            <td>CQRS</td>
+            <td>Lite. <code>ClaimQueryService</code> (reads, <code>AsNoTracking</code>, DTOs) versus <code>ClaimService</code> (writes). No MediatR or handlers.</td>
+            <td>“Read/write separation without a command bus.”</td>
+          </tr>
+          <tr>
+            <td>Rich domain entities</td>
+            <td>Not used. Entities are data carriers; rules are pure static modules such as <code>ClaimWorkflow</code> and <code>AllocationRules</code>.</td>
+            <td>“Deliberate trade-off: pure rules are easy to test in isolation.”</td>
+          </tr>
+          <tr>
+            <td>Repository + Unit of Work</td>
+            <td>Not used. <code>DbContext</code> is the unit of work; <code>IDbContextFactory</code> creates one per operation.</td>
+            <td>“EF Core is already the unit of work; no wrapper.”</td>
+          </tr>
+          <tr>
+            <td>Validation pipeline</td>
+            <td>Manual. <code>ClaimDraftValidator</code> returns a list of messages; no FluentValidation.</td>
+            <td>“Field validation in Core before a claim exists.”</td>
+          </tr>
+          <tr>
+            <td>Minimal API endpoints</td>
+            <td>Only for non-Blazor HTTP in <code>Program.cs</code>: <code>/health</code>, <code>/login</code>, sign-out and report CSV exports.</td>
+            <td>“Pages use components; a few HTTP endpoints sit beside them.”</td>
+          </tr>
+          <tr>
+            <td>Strong IDs, value objects, domain events, outbox</td>
+            <td>Not used. <code>ClaimEvent</code> is an audit log, not domain events or event sourcing.</td>
+            <td>“Know the difference: history log, not event sourcing.”</td>
+          </tr>
+          <tr>
+            <td>Clock abstraction</td>
+            <td>Used. <code>TimeProvider</code> is injected everywhere “today” matters.</td>
+            <td>“Rules are tested on fixed dates with no extra package.”</td>
+          </tr>
+          <tr>
+            <td>Strategy / dependency inversion</td>
+            <td>Used. <code>IClaimExtractor</code> with <code>DemoClaimExtractor</code> as the offline implementation.</td>
+            <td>“A seam for swapping in live extraction.”</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2><span class="num">04</span>Likely Blazor questions and crisp answers</h2>
+      <ul class="qa">
+        <li><span class="q">Why Interactive Server instead of WebAssembly?</span>Components and EF Core stay server-side, with no client download or separate API layer. Trade-offs: needs a connection, the server holds circuit state per user, and scaling out needs sticky sessions or a backplane.</li>
+        <li><span class="q">Why not inject <code>DbContext</code> into pages?</span>Blazor Server circuits are long-lived and handle concurrent events; a shared <code>DbContext</code> is not thread-safe. <code>IDbContextFactory</code> gives a short-lived context per operation.</li>
+        <li><span class="q">What happens on browser refresh?</span>The circuit is recreated and component fields reset; the route and query string restore the view and data reloads.</li>
+        <li><span class="q">How does the UI update after a service call?</span>Explicitly: await the service, update local state or reload the claim/grid, show a toast. There is no global store.</li>
+        <li><span class="q">How does authorization work?</span>Cookie auth; a middleware sign-in gate; <code>[Authorize]</code> via <code>_Imports.razor</code> plus <code>AuthorizeRouteView</code>; <code>.RequireAuthorization()</code> on CSV exports. Only login, static assets and <code>/health</code> are anonymous.</li>
+        <li><span class="q">Why a plain HTML login form?</span>So a normal form POST can sign in and set the cookie, with an antiforgery token and a validated local-only return URL.</li>
+        <li><span class="q">What would you test next?</span>bUnit for components, <code>WebApplicationFactory</code> for endpoints and auth, and Data-layer tests for event writing. Today 70 tests cover Core only.</li>
+        <li><span class="q">What would you change for production?</span>Real identity and roles, resilience and health/metrics, concurrency tokens for conflicting edits, pagination for large reports and automated integration tests.</li>
+      </ul>
+    </section>
+
+    <footer class="pagefoot">
+      <span>Claimline &middot; interview prep</span>
+      <span><span class="accent">&#9679;</span>&nbsp; Demo data only</span>
+      <span>Page 2 of 3</span>
+    </footer>
+  </article>
+
+  <!-- ============================= PAGE 3 ============================= -->
+  <article class="page">
+    <div class="runhead"><span class="sec">05&ndash;08 &nbsp;Positioning, pitch and last checks</span><span>Claimline interview prep</span></div>
+
+    <section>
+      <h2><span class="num">05</span>Being new to Razor and Blazor &mdash; say it this way</h2>
+      <div class="script">
+        <span class="lbl">Honest, then move to substance</span>
+        &ldquo;I was new to Razor and Blazor when I built this. What I focused on was the hosting model &mdash;
+        components running on the server over a SignalR circuit &mdash; and how that affects architecture,
+        especially why a <code>DbContext</code> can&rsquo;t be scoped to a circuit. Let me show you how a page in
+        this app gets its data and authorises an action.&rdquo;
+      </div>
+      <p class="lead" style="margin-top:2.4mm;margin-bottom:0">
+        This turns a gap into evidence of how you learn: you understood the lifecycle implications, not just syntax.
+        Never claim deep Blazor expertise you do not have.
+      </p>
+    </section>
+
+    <section>
+      <h2><span class="num">06</span>Your 60-second whiteboard pitch</h2>
+      <div class="script">
+        <span class="lbl">Say this, then stop</span>
+        &ldquo;It&rsquo;s a .NET 10 Blazor Web App using interactive server rendering, so pages are server-side
+        components over SignalR, not a JavaScript SPA. I split it into Web, Data and Core: Web is Razor and Radzen
+        components, Data is EF Core services and a context factory, Core holds the domain rules with no framework
+        references. Reads and writes are separated, rule refusals come back as <code>OperationResult</code> values
+        with plain-English messages, and the rules are tested against fixed dates through <code>TimeProvider</code>.
+        I kept it a layered monolith instead of full Clean Architecture because the demo doesn&rsquo;t justify
+        MediatR or repositories.&rdquo;
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="num">07</span>Say this, not that</h2>
+      <table class="say-table">
+        <thead>
+          <tr><th>Don&rsquo;t say</th><th>Say instead</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>“I built it with Clean Architecture and CQRS.”</td>
+            <td>“A layered monolith using the dependency rule, Result pattern and CQRS-lite.”</td>
+          </tr>
+          <tr>
+            <td>“Blazor runs in the browser” / “It&rsquo;s a SPA.”</td>
+            <td>“With Interactive Server, components run on the server over a SignalR circuit.”</td>
+          </tr>
+          <tr>
+            <td>“The rules live on the entities.”</td>
+            <td>“Entities are data carriers; rules are pure modules in Core.”</td>
+          </tr>
+          <tr>
+            <td>“It keeps state in the database between clicks.”</td>
+            <td>“Component state lives in the circuit; refresh resets it and reloads from the route.”</td>
+          </tr>
+          <tr>
+            <td>“The audit log is event sourcing.”</td>
+            <td>“ClaimEvent is an audit trail; current state lives in normal tables.”</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2><span class="num">08</span>Last-minute checklist</h2>
+      <ul class="check">
+        <li><b>Open <code>Program.cs</code></b> and be able to point to DI registration, auth middleware and endpoints.</li>
+        <li><b>Rehearse the two walkthroughs</b> until you can narrate each step without reading.</li>
+        <li><b>Know three patterns by name</b>: Result, CQRS-lite, dependency inversion for <code>IClaimExtractor</code>.</li>
+        <li><b>Name the honest gap</b> (new to Razor/Blazor) and the learning approach in one sentence.</li>
+        <li><b>Have the props ready</b>: flyer, cue sheet, printed brief and architecture report.</li>
+      </ul>
+    </section>
+
+    <footer class="pagefoot">
+      <span>Claimline &middot; interview prep</span>
+      <span><span class="accent">&#9679;</span>&nbsp; Demo data only</span>
+      <span>Page 3 of 3</span>
+    </footer>
+  </article>
+
+</div>
+</body>
+</html>

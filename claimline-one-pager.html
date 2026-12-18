@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claimline System Brief</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   Claimline — interview brief
+   Palette: paper white, deep ink green, one ledger-green accent.
+   Type: Fraunces (wordmark), Inter (body), IBM Plex Mono (labels).
+   Print-first: A4 sheet, single page, no interactive chrome.
+   ============================================================ */
+:root {
+  --paper: #ffffff;
+  --desk: #eef1ee;
+  --ink: #13231d;
+  --muted: #56675f;
+  --accent: #0b5b44;
+  --accent-soft: #edf4f0;
+  --rule: #d4ddd7;
+  --rule-strong: #b9c7bf;
+  --warn: #8a4b12;
+  --display: "Fraunces", Georgia, "Times New Roman", serif;
+  --body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "IBM Plex Mono", "Cascadia Mono", Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+body {
+  margin: 0;
+  background: var(--desk);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 13.2px;
+  line-height: 1.5;
+  padding: 28px 16px 40px;
+}
+
+.sheet {
+  position: relative;
+  width: 210mm;
+  min-height: 297mm;
+  margin: 0 auto;
+  padding: 13mm 14mm 11mm;
+  background: var(--paper);
+  box-shadow: 0 2px 6px rgba(19, 35, 29, 0.08), 0 18px 44px rgba(19, 35, 29, 0.14);
+  overflow: hidden;
+}
+.sheet::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 4.5mm;
+  background: var(--accent);
+}
+
+/* ---------- Masthead ---------- */
+.masthead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 8mm;
+  padding-top: 2mm;
+  padding-bottom: 4mm;
+  border-bottom: 1px solid var(--rule-strong);
+}
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 7.4pt;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 1.4mm;
+}
+h1 {
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 37pt;
+  line-height: 0.98;
+  letter-spacing: -0.015em;
+  margin: 0;
+}
+.tagline {
+  font-size: 10pt;
+  color: var(--muted);
+  margin: 1.8mm 0 0;
+  letter-spacing: 0.005em;
+}
+.meta {
+  font-family: var(--mono);
+  font-size: 7pt;
+  line-height: 1.65;
+  color: var(--muted);
+  text-align: right;
+  white-space: nowrap;
+  padding-bottom: 0.6mm;
+}
+.meta b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* ---------- Lead ---------- */
+.lead {
+  font-size: 10.6pt;
+  line-height: 1.52;
+  margin: 4.2mm 0 4.6mm;
+  max-width: 172mm;
+  color: var(--ink);
+}
+.lead strong { color: var(--accent); font-weight: 600; }
+
+/* ---------- Section headings ---------- */
+h2 {
+  display: flex;
+  align-items: center;
+  gap: 2mm;
+  font-family: var(--mono);
+  font-size: 7.2pt;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 2mm;
+}
+h2::before {
+  content: "";
+  width: 2.4mm;
+  height: 2.4mm;
+  background: var(--accent);
+  flex: none;
+}
+section { break-inside: avoid; }
+
+/* ---------- Lifecycle strip ---------- */
+.lifecycle {
+  background: var(--accent-soft);
+  border: 1px solid #d6e4dc;
+  border-radius: 2.2mm;
+  padding: 3.4mm 4mm 3.6mm;
+  margin-bottom: 5mm;
+}
+.lifecycle-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4mm;
+  margin-bottom: 2.4mm;
+}
+.lifecycle-head h2 { margin: 0; }
+.rejected {
+  font-family: var(--mono);
+  font-size: 7pt;
+  color: var(--warn);
+  letter-spacing: 0.02em;
+}
+.rejected b { font-weight: 600; }
+.flow {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  list-style: none;
+  margin: 0 0 2.4mm;
+  padding: 0;
+}
+.flow li {
+  flex: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1.8mm;
+  background: var(--paper);
+  border: 1px solid var(--rule-strong);
+  border-radius: 1.6mm;
+  padding: 1.7mm 2mm 1.7mm 1.8mm;
+  margin-right: 4.4mm;
+  min-width: 0;
+}
+.flow li:last-child { margin-right: 0; }
+.flow li::after {
+  content: "";
+  position: absolute;
+  right: -3.6mm;
+  top: 50%;
+  width: 2.8mm;
+  height: 1px;
+  background: var(--rule-strong);
+}
+.flow li::before {
+  content: "";
+  position: absolute;
+  right: -4.1mm;
+  top: 50%;
+  width: 1.3mm;
+  height: 1.3mm;
+  border-top: 1px solid var(--rule-strong);
+  border-right: 1px solid var(--rule-strong);
+  transform: translateY(-50%) rotate(45deg);
+}
+.flow li:last-child::after,
+.flow li:last-child::before { display: none; }
+.flow .n {
+  font-family: var(--mono);
+  font-size: 6.6pt;
+  font-weight: 600;
+  color: var(--paper);
+  background: var(--accent);
+  width: 4.6mm;
+  height: 4.6mm;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding-top: 0.1mm;
+}
+.flow .t {
+  font-weight: 600;
+  font-size: 8.4pt;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+}
+.lifecycle p {
+  margin: 0;
+  font-size: 8.2pt;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.lifecycle p b { color: var(--ink); font-weight: 600; }
+
+/* ---------- Two-column body ---------- */
+.cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5mm 8mm;
+  margin-bottom: 4.6mm;
+}
+.col { display: flex; flex-direction: column; gap: 4.4mm; min-width: 0; }
+
+/* Project rows */
+.proj {
+  display: grid;
+  grid-template-columns: 33mm 1fr;
+  gap: 0 3mm;
+  padding: 1.8mm 0;
+  border-top: 1px solid var(--rule);
+}
+.proj:first-of-type { border-top: 0; padding-top: 0; }
+.proj:last-of-type { padding-bottom: 0; }
+.proj .name {
+  font-family: var(--mono);
+  font-size: 7.6pt;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.4;
+}
+.proj .role {
+  display: block;
+  font-family: var(--mono);
+  font-size: 6.3pt;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-top: 0.5mm;
+}
+.proj .desc { font-size: 8.3pt; line-height: 1.45; color: var(--muted); }
+.proj .desc code { color: var(--ink); }
+code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+}
+.note {
+  font-size: 8.2pt;
+  line-height: 1.45;
+  color: var(--muted);
+  margin: 2.2mm 0 0;
+  padding-left: 2.6mm;
+  border-left: 2px solid var(--rule-strong);
+}
+.note b { color: var(--ink); font-weight: 600; }
+
+/* Lists */
+ul.clean { margin: 0; padding: 0; list-style: none; }
+ul.clean li {
+  position: relative;
+  padding: 1.55mm 0 1.55mm 4mm;
+  border-top: 1px solid var(--rule);
+  font-size: 8.4pt;
+  line-height: 1.44;
+  color: var(--muted);
+}
+ul.clean li:first-child { border-top: 0; padding-top: 0; }
+ul.clean li:last-child { padding-bottom: 0; }
+ul.clean li::before {
+  content: "";
+  position: absolute;
+  left: 0.4mm;
+  top: 3.1mm;
+  width: 1.5mm;
+  height: 1.5mm;
+  background: var(--accent);
+  border-radius: 0.2mm;
+}
+ul.clean li:first-child::before { top: 1.55mm; }
+ul.clean b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.decision b { display: block; color: var(--ink); font-weight: 600; font-size: 8.4pt; }
+.decision span { display: block; }
+
+/* ---------- Metrics band ---------- */
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-top: 2px solid var(--accent);
+  border-bottom: 1px solid var(--rule);
+  margin-top: auto;
+}
+.metric {
+  padding: 2.8mm 3mm 2.9mm;
+  border-left: 1px solid var(--rule);
+}
+.metric:first-child { border-left: 0; padding-left: 0; }
+.metric .k {
+  display: block;
+  font-family: var(--mono);
+  font-size: 6.4pt;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 1mm;
+}
+.metric .v {
+  display: block;
+  font-family: var(--display);
+  font-size: 13.5pt;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.metric .s {
+  display: block;
+  font-size: 7.3pt;
+  color: var(--muted);
+  margin-top: 0.8mm;
+  line-height: 1.35;
+}
+
+/* ---------- Footer ---------- */
+.footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4mm;
+  padding-top: 2.1mm;
+  font-family: var(--mono);
+  font-size: 6.5pt;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.footer .dot { color: var(--accent); }
+
+/* ---------- Screen only ---------- */
+@media screen and (max-width: 840px) {
+  body { padding: 12px 8px 24px; font-size: 12.5px; }
+  .sheet { width: 100%; min-height: 0; padding: 20px 16px 18px; }
+  .masthead { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .meta { text-align: left; white-space: normal; }
+  .cols { grid-template-columns: 1fr; }
+  .flow { flex-direction: column; gap: 6px; }
+  .flow li { margin-right: 0; }
+  .flow li::after, .flow li::before { display: none; }
+  .metrics { grid-template-columns: 1fr 1fr; }
+  .metric { border-left: 0; padding-left: 0; }
+  .metrics .metric:nth-child(odd) { padding-left: 0; }
+  .metrics .metric:nth-child(even) { padding-left: 10px; border-left: 1px solid var(--rule); }
+  .proj { grid-template-columns: 1fr; gap: 3px; }
+}
+
+/* ---------- Print ---------- */
+@page { size: A4; margin: 0; }
+@media print {
+  body { background: #fff; padding: 0; font-size: 12px; line-height: 1.42; }
+  .sheet {
+    width: 210mm;
+    height: 297mm;
+    min-height: 0;
+    margin: 0;
+    padding: 9mm 11mm 6.5mm;
+    box-shadow: none;
+    display: flex;
+    flex-direction: column;
+  }
+  .sheet::before { height: 3.4mm; }
+
+  .masthead { padding-top: 0.6mm; padding-bottom: 2.8mm; }
+  .eyebrow { font-size: 6.9pt; margin-bottom: 1mm; }
+  h1 { font-size: 31pt; }
+  .tagline { font-size: 9pt; margin-top: 1.2mm; }
+  .meta { font-size: 6.3pt; line-height: 1.5; }
+
+  .lead { font-size: 9.5pt; line-height: 1.44; margin: 3mm 0 3.4mm; }
+
+  h2 { font-size: 6.7pt; gap: 1.6mm; margin-bottom: 1.5mm; }
+  h2::before { width: 2mm; height: 2mm; }
+
+  .lifecycle { padding: 2.5mm 3.4mm 2.7mm; margin-bottom: 3.4mm; border-radius: 1.8mm; }
+  .lifecycle-head { margin-bottom: 1.7mm; }
+  .rejected { font-size: 6.4pt; }
+  .flow { margin-bottom: 1.7mm; }
+  .flow li { padding: 1.25mm 1.8mm 1.25mm 1.4mm; gap: 1.4mm; margin-right: 4mm; border-radius: 1.2mm; }
+  .flow li::after { right: -3.4mm; width: 2.6mm; }
+  .flow li::before { right: -3.9mm; }
+  .flow .n { width: 4mm; height: 4mm; font-size: 5.9pt; }
+  .flow .t { font-size: 7.6pt; }
+  .lifecycle p { font-size: 7.5pt; line-height: 1.36; }
+
+  .cols { gap: 3.4mm 7mm; margin-bottom: 3.2mm; }
+  .col { gap: 3.1mm; }
+
+  .proj { grid-template-columns: 29mm 1fr; padding: 1.3mm 0; gap: 0 2.6mm; }
+  .proj .name { font-size: 6.9pt; }
+  .proj .role { font-size: 5.7pt; margin-top: 0.3mm; }
+  .proj .desc { font-size: 7.55pt; line-height: 1.38; }
+  .note { font-size: 7.45pt; line-height: 1.38; margin-top: 1.6mm; padding-left: 2.2mm; }
+
+  ul.clean li { font-size: 7.55pt; line-height: 1.37; padding: 1.1mm 0 1.1mm 3.4mm; }
+  ul.clean li::before { width: 1.35mm; height: 1.35mm; top: 2.35mm; left: 0.3mm; }
+  ul.clean li:first-child::before { top: 1.1mm; }
+  .decision b { font-size: 7.55pt; }
+
+  .metric { padding: 2mm 2.4mm 2.1mm; }
+  .metric .k { font-size: 5.9pt; margin-bottom: 0.7mm; }
+  .metric .v { font-size: 11.2pt; }
+  .metric .s { font-size: 6.7pt; margin-top: 0.5mm; line-height: 1.3; }
+
+  .footer { padding-top: 1.5mm; font-size: 5.9pt; }
+}
+</style>
+</head>
+<body>
+<main class="sheet">
+
+  <header class="masthead">
+    <div>
+      <p class="eyebrow">Interview brief &nbsp;&middot;&nbsp; Demo system</p>
+      <h1>Claimline</h1>
+      <p class="tagline">Taxi credit hire claims, from first call to payment pack</p>
+    </div>
+    <div class="meta">
+      <b>.NET 10</b> &middot; C# &middot; Blazor Web App <span style="opacity:.55">(interactive server)</span><br>
+      Radzen Blazor &middot; EF Core &middot; PostgreSQL <span style="opacity:.55">(Npgsql)</span><br>
+      xUnit &middot; Docker &middot; Render + Neon
+    </div>
+  </header>
+
+  <p class="lead">
+    Claimline is a working web app that takes a taxi credit hire claim through its whole lifecycle in a
+    five-minute demonstration: paste a call note, review liability, allocate a replacement vehicle, end the
+    hire and issue the payment pack. It is built around an explicit set of <strong>business rules expressed in
+    code</strong>, with interface, data access and rules kept in separate projects. All names, vehicles and
+    claims are invented.
+  </p>
+
+  <section class="lifecycle" aria-label="Claim lifecycle">
+    <div class="lifecycle-head">
+      <h2>The claim lifecycle</h2>
+      <div class="rejected">Alternative from <b>Liability review</b>: &rarr; <b>Rejected</b> (final)</div>
+    </div>
+    <ol class="flow">
+      <li><span class="n">1</span><span class="t">New</span></li>
+      <li><span class="n">2</span><span class="t">Liability review</span></li>
+      <li><span class="n">3</span><span class="t">On hire</span></li>
+      <li><span class="n">4</span><span class="t">Hire ended</span></li>
+      <li><span class="n">5</span><span class="t">Invoiced</span></li>
+    </ol>
+    <p>
+      No step can be skipped or reversed; each has exactly one trigger and is validated in <code>ClaimWorkflow</code>.
+      Every status change, allocation, task action and payment pack writes a claim event for the history timeline.
+    </p>
+  </section>
+
+  <div class="cols">
+    <div class="col">
+      <section>
+        <h2>Architecture</h2>
+        <div class="proj">
+          <div class="name">Claimline.Core<span class="role">Rules</span></div>
+          <div class="desc">Entities, workflow rules, charge calculator, report calculations and the deterministic claim extractor. No EF or UI references.</div>
+        </div>
+        <div class="proj">
+          <div class="name">Claimline.Data<span class="role">Persistence</span></div>
+          <div class="desc">EF Core <code>DbContext</code>, migrations, seed data and services built on <code>IDbContextFactory</code> rather than a circuit-scoped context.</div>
+        </div>
+        <div class="proj">
+          <div class="name">Claimline.Web<span class="role">Interface</span></div>
+          <div class="desc">Blazor pages and Radzen components. Pages call services; no business rules live in Razor files.</div>
+        </div>
+        <p class="note"><b>Testable time.</b> &ldquo;Today&rdquo; comes from an injected <code>TimeProvider</code>, so rules and reports are tested against fixed dates without an extra package.</p>
+      </section>
+
+      <section>
+        <h2>Rules enforced in Core</h2>
+        <ul class="clean">
+          <li>Allocation requires accepted liability and a vehicle licensed by the driver&rsquo;s authority, with a valid plate and no overlapping hire.</li>
+          <li>Hire days count both start and end dates; an open hire accrues to today. Charge is days &times; the daily rate saved at allocation.</li>
+          <li>Hires over 14 days warn; over 28 days alert, counted to today for open hires.</li>
+          <li>Refused actions return plain-English reasons that the UI displays directly.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Verified by tests</h2>
+        <ul class="clean">
+          <li>Rules are unit tested in Core against fixed dates injected through <code>TimeProvider</code>.</li>
+          <li>Boundary cases: a same-day hire is one day, adjacent hires do not overlap, a plate expiring on the start date is still valid, and days 14 vs 15 / 28 vs 29.</li>
+          <li>The deterministic extractor, draft validation and report calculations are covered too.</li>
+        </ul>
+      </section>
+    </div>
+
+    <div class="col">
+      <section>
+        <h2>What the demo covers</h2>
+        <ul class="clean">
+          <li><b>Dashboard</b> &mdash; open claims, vehicles on hire, accrued charges, overdue tasks and hire-period alerts.</li>
+          <li><b>Claims grid</b> &mdash; server-side paging, sorting, filtering and search; row click opens the claim.</li>
+          <li><b>New claim wizard</b> &mdash; four validated steps with an offline &ldquo;Demo extraction&rdquo; stub that fills a draft from a call note for the user to check.</li>
+          <li><b>Claim detail</b> &mdash; summary, hire, task diary and history tabs, plus repair tracking.</li>
+          <li><b>Payment pack</b> &mdash; printable claim summary and timeline; issuing it moves the claim to Invoiced.</li>
+          <li><b>Fleet &amp; calendar</b> &mdash; availability, plate-expiry warnings, utilisation, seeded MOT/tax checks and a read-only hire calendar.</li>
+          <li><b>Five reports</b> &mdash; hire exceptions, exposure, pipeline ageing, fleet utilisation and insurer scorecard, with as-of date, print layout, CSV export and drill-through.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Decisions worth discussing</h2>
+        <ul class="clean">
+          <li class="decision"><b>PostgreSQL instead of SQL Server</b><span>SQL Server would not start in Render&rsquo;s container, so I moved to PostgreSQL on Neon and recorded it as an approved deviation.</span></li>
+          <li class="decision"><b>Radzen pinned to 8.0.3</b><span>The last free version shipping the material3 theme; asset requests redirect to the packaged files.</span></li>
+          <li class="decision"><b>Sign-in fails closed</b><span>A missing password refuses every login; comparison is constant-time; the cookie is HttpOnly with sliding expiry; <code>/health</code> stays open.</span></li>
+          <li class="decision"><b>Resilient startup</b><span>Migrations and seeding retry with back-off for a cold database, and seeding runs only when the claims table is empty.</span></li>
+          <li class="decision"><b>UX standards</b><span>Confirm dialogs for irreversible actions, badges with text, empty states, keyboard support, en-GB dates and pounds, light and dark themes.</span></li>
+        </ul>
+      </section>
+    </div>
+  </div>
+
+  <section class="metrics" aria-label="Key facts">
+    <div class="metric">
+      <span class="k">Build</span>
+      <span class="v">0 warnings</span>
+      <span class="s">0 errors, nullable reference types on</span>
+    </div>
+    <div class="metric">
+      <span class="k">Tests</span>
+      <span class="v">70 passing</span>
+      <span class="s">xUnit, Core only, fixed-date tests</span>
+    </div>
+    <div class="metric">
+      <span class="k">Coverage</span>
+      <span class="v">R1&ndash;R8 &amp; R10</span>
+      <span class="s">Boundaries and report calculations included</span>
+    </div>
+    <div class="metric">
+      <span class="k">Deliberate limits</span>
+      <span class="v">Demo scope</span>
+      <span class="s">No AI extraction, live DVLA calls, uploads or roles</span>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <span>Claimline &middot; written for interview presentation</span>
+    <span><span class="dot">&#9679;</span>&nbsp; Fictional data only &mdash; demo assumptions, not legal or industry rules</span>
+  </footer>
+</main>
+</body>
+</html>

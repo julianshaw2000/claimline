@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claimline Rules in Action</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Claimline rule demonstration report — two live examples with screenshots, in the same document family. */
+:root {
+  --paper: #ffffff; --desk: #e9edea; --ink: #13231d; --muted: #56675f;
+  --accent: #0b5b44; --accent-soft: #edf4f0; --accent-line: #d3e2d9;
+  --rule: #d4ddd7; --rule-strong: #b9c7bf;
+  --display: "Fraunces", Georgia, "Times New Roman", serif;
+  --body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "IBM Plex Mono", "Cascadia Mono", Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; background: var(--desk); color: var(--ink); font-family: var(--body); font-size: 10pt; line-height: 1.48; padding: 24px 16px 40px; }
+.report { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.page {
+  position: relative; width: 210mm; height: 296mm; padding: 13mm 15mm 9.5mm;
+  background: var(--paper); box-shadow: 0 2px 6px rgba(19,35,29,.08), 0 16px 40px rgba(19,35,29,.13);
+  overflow: hidden; display: flex; flex-direction: column;
+}
+.cover::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4.5mm; background: var(--accent); }
+.cover { padding-top: 16mm; }
+.runhead {
+  display: flex; justify-content: space-between; gap: 6mm; padding-bottom: 2mm; margin-bottom: 4.4mm;
+  border-bottom: 1px solid var(--rule); font-family: var(--mono); font-size: 6.6pt; font-weight: 600;
+  letter-spacing: .13em; text-transform: uppercase; color: var(--muted);
+}
+.runhead .sec { color: var(--accent); }
+.pagefoot {
+  margin-top: auto; padding-top: 2mm; border-top: 1px solid var(--rule); display: flex; justify-content: space-between;
+  gap: 4mm; font-family: var(--mono); font-size: 6.3pt; letter-spacing: .05em; color: var(--muted);
+}
+.pagefoot .accent { color: var(--accent); }
+.eyebrow { font-family: var(--mono); font-size: 7.4pt; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); margin: 0 0 2.2mm; }
+h1 { font-family: var(--display); font-weight: 600; font-size: 35pt; line-height: 1; letter-spacing: -.018em; margin: 0; }
+.subtitle { font-family: var(--display); font-size: 12.5pt; font-weight: 500; color: var(--muted); margin: 1.8mm 0 0; }
+.meta-row {
+  display: flex; flex-wrap: wrap; gap: 0 8mm; margin-top: 3mm; padding-top: 2.2mm; border-top: 2px solid var(--accent);
+  font-family: var(--mono); font-size: 6.8pt; line-height: 1.6; color: var(--muted);
+}
+.meta-row b { color: var(--ink); font-weight: 600; display: block; letter-spacing: .08em; text-transform: uppercase; font-size: 6pt; }
+.intro { font-size: 9.7pt; line-height: 1.5; margin: 3.4mm 0 3.2mm; }
+.intro strong { color: var(--accent); font-weight: 600; }
+h2 { font-family: var(--display); font-weight: 600; font-size: 17pt; line-height: 1.1; letter-spacing: -.01em; margin: 0 0 2mm; }
+h2 .num { font-family: var(--mono); font-size: 7.6pt; font-weight: 600; color: var(--accent); letter-spacing: .08em; vertical-align: .32em; margin-right: 2mm; }
+h3 { font-family: var(--mono); font-size: 6.6pt; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin: 0 0 1.4mm; }
+p { margin: 0 0 2mm; }
+p:last-child { margin-bottom: 0; }
+section { margin-bottom: 4mm; }
+section:last-of-type { margin-bottom: 0; }
+code { font-family: var(--mono); font-size: .88em; color: var(--ink); }
+.example {
+  display: flex; flex-direction: column; gap: 2.6mm;
+}
+.rule-line {
+  font-size: 9.6pt; line-height: 1.45; color: var(--ink);
+  border-left: 2px solid var(--accent); padding-left: 2.6mm;
+}
+.rule-line b { color: var(--accent); font-weight: 600; }
+.setup {
+  display: grid; grid-template-columns: 1.1fr 1.3fr 0.75fr 0.85fr; gap: 0;
+  border: 1px solid var(--rule); border-radius: 1.6mm; overflow: hidden; background: #fcfdfc;
+}
+.setup .cell { padding: 2mm 2.6mm; border-left: 1px solid var(--rule); }
+.setup .cell:first-child { border-left: 0; }
+.setup .k { display: block; font-family: var(--mono); font-size: 5.8pt; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: .5mm; }
+.setup .v { display: block; font-size: 8.1pt; line-height: 1.35; color: var(--ink); font-weight: 500; }
+.setup .v small { display: block; font-weight: 400; color: var(--muted); font-size: 7.3pt; margin-top: .3mm; }
+figure { margin: 0; }
+.shot {
+  display: block; width: 100%; height: auto; border: 1px solid var(--rule-strong); border-radius: 1.6mm;
+  box-shadow: 0 1px 3px rgba(19,35,29,.08);
+}
+figcaption { display: flex; justify-content: space-between; gap: 4mm; margin-top: 1.4mm; font-size: 7.3pt; line-height: 1.4; color: var(--muted); }
+figcaption b { color: var(--ink); font-weight: 600; }
+.result {
+  background: var(--accent-soft); border-left: 2px solid var(--accent); border-radius: 0 1.4mm 1.4mm 0;
+  padding: 2.2mm 2.8mm; font-size: 8.8pt; line-height: 1.44; color: var(--ink);
+}
+.result .lbl { display: block; font-family: var(--mono); font-size: 5.9pt; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin-bottom: .6mm; }
+.result .msg { font-weight: 500; }
+.result .note { display: block; font-size: 7.4pt; color: var(--muted); margin-top: .9mm; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm 5mm; }
+pre.code {
+  margin: 0; padding: 2.2mm 2.6mm; background: #f7faf8; border: 1px solid var(--rule); border-radius: 1.4mm;
+  font-family: var(--mono); font-size: 6.7pt; line-height: 1.5; color: var(--ink); overflow: hidden; white-space: pre-wrap;
+}
+pre.code .kw { color: var(--accent); font-weight: 600; }
+pre.code .str { color: #3a5d50; }
+.path { font-size: 8pt; line-height: 1.42; color: var(--muted); }
+.path b { color: var(--ink); font-weight: 600; }
+.path code { color: var(--ink); }
+.tests { display: flex; flex-wrap: wrap; gap: 1.3mm 1.6mm; margin-top: 1.2mm; }
+.tests span {
+  font-family: var(--mono); font-size: 6.5pt; line-height: 1.35; color: var(--ink);
+  background: var(--paper); border: 1px solid var(--rule-strong); border-radius: .9mm; padding: .8mm 1.4mm;
+}
+.tests span.ok::before { content: "\2713  "; color: var(--accent); font-weight: 600; }
+.tests span.note { color: var(--muted); border-style: dashed; }
+.summary {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 0;
+  border-top: 2px solid var(--accent); border-bottom: 1px solid var(--rule); margin-top: auto;
+}
+.summary .cell { padding: 2mm 2.4mm 2.1mm; border-left: 1px solid var(--rule); }
+.summary .cell:first-child { border-left: 0; padding-left: 0; }
+.summary .k { display: block; font-family: var(--mono); font-size: 5.9pt; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: .6mm; }
+.summary .v { display: block; font-family: var(--display); font-size: 12.5pt; font-weight: 600; line-height: 1.12; color: var(--ink); }
+.summary .s { display: block; font-size: 6.9pt; color: var(--muted); margin-top: .4mm; line-height: 1.35; }
+@media screen and (max-width: 840px) {
+  body { padding: 12px 8px 24px; }
+  .page { width: 100%; height: auto; min-height: 0; padding: 20px 16px 18px; overflow: visible; }
+  .cover { padding-top: 24px; }
+  .report { gap: 14px; }
+  .setup { grid-template-columns: 1fr 1fr; }
+  .setup .cell { border-left: 0; border-top: 1px solid var(--rule); }
+  .setup .cell:nth-child(-n+2) { border-top: 0; }
+  .two { grid-template-columns: 1fr; }
+  .summary { grid-template-columns: 1fr; }
+  .summary .cell { border-left: 0; padding-left: 0; }
+}
+@page { size: A4; margin: 0; }
+@media print {
+  body { background: #fff; padding: 0; }
+  .report { display: block; }
+  .page { margin: 0; width: 210mm; height: 296mm; box-shadow: none; break-after: page; }
+  .page:last-child { break-after: auto; }
+}
+</style>
+</head>
+<body>
+<div class="report">
+
+  <!-- PAGE 1 -->
+  <article class="page cover">
+    <p class="eyebrow">Evidence report &nbsp;&middot;&nbsp; 17 December 2026</p>
+    <h1>Rules in action</h1>
+    <p class="subtitle">Two business rules refused live in the running application</p>
+    <div class="meta-row">
+      <div><b>Environment</b>Local Claimline web app &middot; freshly seeded PostgreSQL</div>
+      <div><b>Capture</b>Headless Chromium via Playwright, en-GB, 17/12/2026</div>
+      <div><b>Companion</b>Claimline business rules reference</div>
+      <div><b>Data</b>Fictional demo data only</div>
+    </div>
+
+    <p class="intro">
+      Each example below was triggered through the ordinary user interface on a claim created by the standard seed.
+      In both cases the <strong>refusal message shown in the UI is returned unchanged from a pure rule in
+      <code>Claimline.Core</code></strong>; the service stops before saving and the page simply displays the reason.
+    </p>
+
+    <section class="example">
+      <h2><span class="num">01</span>R4 &mdash; Same licensing authority</h2>
+      <p class="rule-line">
+        <b>Rule.</b> The replacement vehicle must be licensed by the same authority as the driver.
+        Implementation: <code>AllocationRules.CanAllocate</code> in <code>src/Claimline.Core/Rules.cs</code>.
+      </p>
+      <div class="setup">
+        <div class="cell"><span class="k">Claim</span><span class="v">CL-0007<small>Gina Trial &middot; Liability review &middot; Accepted</small></span></div>
+        <div class="cell"><span class="k">Driver authority</span><span class="v">Westmere<small>The Hire tab prompt says: must be licensed by Westmere</small></span></div>
+        <div class="cell"><span class="k">Vehicle chosen</span><span class="v">NB21 AAA<small>Northbrook &middot; Saloon &middot; £75.00/day</small></span></div>
+        <div class="cell"><span class="k">Action</span><span class="v">Allocate vehicle<small>Start date 17/12/2026 (default today)</small></span></div>
+      </div>
+
+      <figure>
+        <img class="shot" src="rule-demo-images/r4-authority.png" alt="Screenshot of claim CL-0007 Hire tab showing refusal message for NB21 AAA">
+        <figcaption><span><b>Figure 1.</b> CL-0007 &rarr; Hire tab after selecting Northbrook vehicle NB21 AAA and clicking <b>Allocate vehicle</b>.</span><span>Captured live &middot; 17/12/2026</span></figcaption>
+      </figure>
+
+      <div class="result">
+        <span class="lbl">Observed result in the UI</span>
+        <span class="msg">&ldquo;The vehicle is licensed by Northbrook, but the driver is licensed by Westmere. The replacement vehicle must be licensed by the same authority as the driver.&rdquo;</span>
+        <span class="note">Shown as an inline field error under the vehicle (and as a toast while it is visible). No hire is created and no event is written.</span>
+      </div>
+
+      <div class="two">
+        <div>
+          <h3>Rule code &mdash; src/Claimline.Core/Rules.cs</h3>
+          <pre class="code"><span class="kw">if</span> (driver.LicensingAuthority != vehicle.LicensingAuthority)
+{
+    <span class="kw">return</span> OperationResult.Fail(
+        <span class="str">$"The vehicle is licensed by {vehicle.LicensingAuthority.ToDisplayText()}, but the driver is licensed by "</span> +
+        <span class="str">$"{driver.LicensingAuthority.ToDisplayText()}. The replacement vehicle must be licensed by the same authority as the driver."</span>);
+}</pre>
+        </div>
+        <div>
+          <h3>What happened under the hood</h3>
+          <p class="path">
+            <b>1.</b> <code>ClaimDetail.razor</code> <code>AllocateAsync</code> calls
+            <code>Service.AllocateVehicleAsync</code>.<br>
+            <b>2.</b> <code>ClaimService.AllocateVehicleAsync</code> loads the claim, driver and vehicle, then calls
+            <code>AllocationRules.CanAllocate</code>.<br>
+            <b>3.</b> The rule returns <code>OperationResult.Fail(...)</code>. The service returns it immediately;
+            <code>SaveChangesAsync</code> is never reached.<br>
+            <b>4.</b> The page sets <code>_hireError = result.Error</code> and notifies refusal.
+          </p>
+          <h3 style="margin-top:2mm">Test evidence</h3>
+          <div class="tests">
+            <span class="ok">Allocation_refused_when_authorities_differ_R4</span>
+            <span class="note">Filtered run: 4 passed, 0 failed (R4 + R5)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="pagefoot">
+      <span>Claimline &middot; rules in action</span>
+      <span><span class="accent">&#9679;</span>&nbsp; Captured from the running app &middot; fictional data</span>
+      <span>Page 1 of 2</span>
+    </footer>
+  </article>
+
+  <!-- PAGE 2 -->
+  <article class="page">
+    <div class="runhead"><span class="sec">02 &nbsp;R5 plate expiry &middot; Evidence summary</span><span>Claimline rules in action</span></div>
+
+    <section class="example">
+      <h2><span class="num">02</span>R5 &mdash; Plate expiry before hire start</h2>
+      <p class="rule-line">
+        <b>Rule.</b> A vehicle whose plate expires before the hire start date cannot be allocated. A plate expiring on
+        the start date is still valid. Implementation: the same <code>AllocationRules.CanAllocate</code> method in
+        <code>src/Claimline.Core/Rules.cs</code>.
+      </p>
+      <div class="setup">
+        <div class="cell"><span class="k">Claim</span><span class="v">CL-0008<small>Hugo Specimen &middot; Liability review &middot; Accepted</small></span></div>
+        <div class="cell"><span class="k">Driver authority</span><span class="v">Northbrook<small>Matches the vehicle, so the authority check passes</small></span></div>
+        <div class="cell"><span class="k">Vehicle chosen</span><span class="v">NB24 DDD<small>Northbrook &middot; plate 07/12/2026 &middot; MOT Expired</small></span></div>
+        <div class="cell"><span class="k">Action</span><span class="v">Allocate vehicle<small>Start date 17/12/2026 (default today)</small></span></div>
+      </div>
+
+      <figure>
+        <img class="shot" src="rule-demo-images/r5-plate.png" alt="Screenshot of claim CL-0008 Hire tab showing refusal message for NB24 DDD">
+        <figcaption><span><b>Figure 2.</b> CL-0008 &rarr; Hire tab after selecting Northbrook vehicle NB24 DDD and clicking <b>Allocate vehicle</b>.</span><span>Captured live &middot; 17/12/2026</span></figcaption>
+      </figure>
+
+      <div class="result">
+        <span class="lbl">Observed result in the UI</span>
+        <span class="msg">&ldquo;The vehicle's plate expired on 07/12/2026, before the hire start date of 17/12/2026.&rdquo;</span>
+        <span class="note">The rule formats the dates in en-GB dd/MM/yyyy. The authority check ran first and passed; this refusal comes from the plate comparison.</span>
+      </div>
+
+      <div class="two">
+        <div>
+          <h3>Rule code &mdash; src/Claimline.Core/Rules.cs</h3>
+          <pre class="code"><span class="kw">if</span> (vehicle.PlateExpiry &lt; startDate)
+{
+    <span class="kw">return</span> OperationResult.Fail(
+        <span class="str">$"The vehicle's plate expired on {Formats.Date(vehicle.PlateExpiry)}, before the hire start date of {Formats.Date(startDate)}."</span>);
+}</pre>
+          <p class="path" style="margin-top:1.8mm">
+            Same service call chain as Example 1: <code>ClaimDetail.razor</code> &rarr;
+            <code>ClaimService.AllocateVehicleAsync</code> &rarr; <code>AllocationRules.CanAllocate</code> &rarr;
+            <code>OperationResult.Fail</code> &rarr; inline error; nothing saved.
+          </p>
+        </div>
+        <div>
+          <h3>Test evidence</h3>
+          <div class="tests">
+            <span class="ok">Vehicle_with_plate_expired_before_start_cannot_be_allocated_R5</span>
+            <span class="ok">Vehicle_with_plate_expiring_on_start_date_is_still_valid_R5</span>
+            <span class="ok">Vehicle_with_plate_expiring_after_start_is_valid_R5</span>
+          </div>
+          <p class="path" style="margin-top:1.8mm">
+            The boundary tests prove the comparison is <code>&lt;</code>, not <code>&lt;=</code>: a plate expiring on the
+            start date is accepted, while yesterday's expiry is refused. Filtered run:
+            <code>Passed: 4, Failed: 0</code> for R4 and R5 together.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h3 style="margin-bottom:1.4mm">What the two examples demonstrate together</h3>
+      <div class="summary">
+        <div class="cell"><span class="k">Same path</span><span class="v">UI &rarr; Service &rarr; Core</span><span class="s">Razor page, ClaimService, pure rule in Core, OperationResult back</span></div>
+        <div class="cell"><span class="k">Failure is a value</span><span class="v">No exceptions</span><span class="s">Exact rule message displayed verbatim; no write occurs</span></div>
+        <div class="cell"><span class="k">Pinned by tests</span><span class="v">4 passing tests</span><span class="s">Fixed-date xUnit tests cover both rules and the R5 boundary</span></div>
+      </div>
+    </section>
+
+    <footer class="pagefoot">
+      <span>Claimline &middot; rules in action</span>
+      <span><span class="accent">&#9679;</span>&nbsp; Captured from the running app &middot; fictional data</span>
+      <span>Page 2 of 2</span>
+    </footer>
+  </article>
+
+</div>
+</body>
+</html>

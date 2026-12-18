@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claimline Business Rules</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Claimline business rules reference — same document family as the brief, report and cue sheet. */
+:root {
+  --paper: #ffffff; --desk: #e9edea; --ink: #13231d; --muted: #56675f;
+  --accent: #0b5b44; --accent-soft: #edf4f0; --accent-line: #d3e2d9;
+  --rule: #d4ddd7; --rule-strong: #b9c7bf; --warn: #8a4b12; --warn-soft: #fbf4ec; --warn-line: #ead7c2;
+  --display: "Fraunces", Georgia, "Times New Roman", serif;
+  --body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "IBM Plex Mono", "Cascadia Mono", Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; background: var(--desk); color: var(--ink); font-family: var(--body); font-size: 10pt; line-height: 1.48; padding: 24px 16px 40px; }
+.report { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.page {
+  position: relative; width: 210mm; height: 296mm; padding: 13mm 15mm 9.5mm;
+  background: var(--paper); box-shadow: 0 2px 6px rgba(19,35,29,.08), 0 16px 40px rgba(19,35,29,.13);
+  overflow: hidden; display: flex; flex-direction: column;
+}
+.cover::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4.5mm; background: var(--accent); }
+.cover { padding-top: 16mm; }
+.runhead {
+  display: flex; justify-content: space-between; gap: 6mm; padding-bottom: 2mm; margin-bottom: 4.6mm;
+  border-bottom: 1px solid var(--rule); font-family: var(--mono); font-size: 6.6pt; font-weight: 600;
+  letter-spacing: .13em; text-transform: uppercase; color: var(--muted);
+}
+.runhead .sec { color: var(--accent); }
+.pagefoot {
+  margin-top: auto; padding-top: 2mm; border-top: 1px solid var(--rule); display: flex; justify-content: space-between;
+  gap: 4mm; font-family: var(--mono); font-size: 6.3pt; letter-spacing: .05em; color: var(--muted);
+}
+.pagefoot .accent { color: var(--accent); }
+.eyebrow { font-family: var(--mono); font-size: 7.4pt; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); margin: 0 0 2.2mm; }
+h1 { font-family: var(--display); font-weight: 600; font-size: 35pt; line-height: 1; letter-spacing: -.018em; margin: 0; }
+.subtitle { font-family: var(--display); font-size: 12.5pt; font-weight: 500; color: var(--muted); margin: 1.8mm 0 0; }
+.meta-row {
+  display: flex; flex-wrap: wrap; gap: 0 8mm; margin-top: 3mm; padding-top: 2.2mm; border-top: 2px solid var(--accent);
+  font-family: var(--mono); font-size: 6.8pt; line-height: 1.6; color: var(--muted);
+}
+.meta-row b { color: var(--ink); font-weight: 600; display: block; letter-spacing: .08em; text-transform: uppercase; font-size: 6pt; }
+.intro { font-size: 9.7pt; line-height: 1.5; margin: 3.6mm 0 3.4mm; }
+.intro strong { color: var(--accent); font-weight: 600; }
+h2 { font-family: var(--display); font-weight: 600; font-size: 15.5pt; line-height: 1.12; letter-spacing: -.01em; margin: 0 0 2.2mm; }
+h2 .num { font-family: var(--mono); font-size: 7.6pt; font-weight: 600; color: var(--accent); letter-spacing: .08em; vertical-align: .32em; margin-right: 2mm; }
+p { margin: 0 0 2.2mm; }
+p:last-child { margin-bottom: 0; }
+section { margin-bottom: 4mm; }
+section:last-child { margin-bottom: 0; }
+code { font-family: var(--mono); font-size: .88em; color: var(--ink); }
+.lead { font-size: 9.1pt; color: var(--muted); margin-bottom: 2.2mm; }
+table { width: 100%; border-collapse: collapse; }
+th {
+  font-family: var(--mono); font-size: 6.1pt; font-weight: 600; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--muted); text-align: left; padding: 0 2.2mm 1.1mm 0; border-bottom: 1px solid var(--rule-strong);
+}
+td {
+  vertical-align: top; padding: 1.35mm 2.2mm 1.35mm 0; border-bottom: 1px solid var(--rule);
+  font-size: 7.8pt; line-height: 1.4; color: var(--muted);
+}
+tr:last-child td { border-bottom: 0; padding-bottom: 0; }
+td strong { color: var(--ink); font-weight: 600; }
+td code { color: var(--ink); }
+.core-table, .support-table { table-layout: fixed; }
+.core-table th:nth-child(1), .core-table td:nth-child(1) { width: 11mm; }
+.core-table td:first-child strong { font-family: var(--mono); font-size: 7.4pt; color: var(--accent); }
+.core-table th:nth-child(2), .core-table td:nth-child(2) { width: 57mm; }
+.core-table th:nth-child(3), .core-table td:nth-child(3) { width: 51mm; }
+.core-table td code, .support-table td code { overflow-wrap: anywhere; }
+.support-table td:first-child { width: 35mm; color: var(--ink); font-weight: 600; }
+.support-table td:nth-child(2) { width: 46mm; }
+.support-table th:first-child, .support-table td:first-child { width: 35mm; }
+.callout {
+  background: var(--accent-soft); border-left: 2px solid var(--accent); border-radius: 0 1.4mm 1.4mm 0;
+  padding: 2.5mm 3.2mm; font-size: 8.4pt; line-height: 1.46; color: var(--ink);
+}
+.callout b { color: var(--accent); font-weight: 600; }
+.callout .lbl, .warn .lbl {
+  display: block; font-family: var(--mono); font-size: 6pt; font-weight: 600; letter-spacing: .12em;
+  text-transform: uppercase; margin-bottom: .7mm;
+}
+.warn {
+  background: var(--warn-soft); border: 1px solid var(--warn-line); border-radius: 1.6mm; padding: 2.6mm 3.2mm;
+  font-size: 8.2pt; line-height: 1.45; color: var(--muted);
+}
+.warn .lbl { color: var(--warn); }
+.warn b { color: var(--warn); font-weight: 600; }
+.warn ul { margin: 0; padding-left: 4mm; }
+.warn li { margin-bottom: 1mm; }
+.warn li:last-child { margin-bottom: 0; }
+.layers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.6mm; }
+.layer { border: 1px solid var(--rule); border-radius: 1.6mm; background: #fcfdfc; padding: 2.2mm 2.8mm; }
+.layer .term { display: block; font-family: var(--mono); font-size: 6.4pt; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin-bottom: .7mm; }
+.layer p { font-size: 7.9pt; line-height: 1.42; color: var(--muted); margin: 0; }
+.layer p b { color: var(--ink); font-weight: 600; }
+@media screen and (max-width: 840px) {
+  body { padding: 12px 8px 24px; }
+  .page { width: 100%; height: auto; min-height: 0; padding: 20px 16px 18px; overflow: visible; }
+  .cover { padding-top: 24px; }
+  .report { gap: 14px; }
+  .layers { grid-template-columns: 1fr; }
+}
+@page { size: A4; margin: 0; }
+@media print {
+  body { background: #fff; padding: 0; }
+  .report { display: block; }
+  .page { margin: 0; width: 210mm; height: 296mm; box-shadow: none; break-after: page; }
+  .page:last-child { break-after: auto; }
+}
+</style>
+</head>
+<body>
+<div class="report">
+
+  <!-- PAGE 1 -->
+  <article class="page cover">
+    <p class="eyebrow">Rules reference &nbsp;&middot;&nbsp; 17 December 2026</p>
+    <h1>Claimline business rules</h1>
+    <p class="subtitle">R1&ndash;R10 and the supporting rules in Core</p>
+    <div class="meta-row">
+      <div><b>Scope</b>Lifecycle, allocation, hire, validation, reports</div>
+      <div><b>Source</b>spec.md section 5 &middot; Claimline.Core</div>
+      <div><b>Companion</b>Rules in action &mdash; demo evidence report</div>
+      <div><b>Tests</b>70 xUnit tests passing</div>
+    </div>
+
+    <p class="intro">
+      The domain rules are <strong>pure C# in Claimline.Core</strong>, with no EF Core or UI references. The rules in
+      R1&ndash;R10 are the lifecycle rules from the specification; R8&rsquo;s rate snapshot and R9&rsquo;s event writes are
+      orchestrated in <code>ClaimService</code> (Data) because they touch persistence. Tests live in
+      <code>tests/Claimline.Tests</code>.
+    </p>
+
+    <section>
+      <h2><span class="num">01</span>Lifecycle rules R1&ndash;R6</h2>
+      <table class="core-table">
+        <thead>
+          <tr><th>Rule</th><th>Plain-English rule</th><th>Where it lives</th><th>Covering tests</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>R1</strong></td>
+            <td><strong>Status flow.</strong> New &rarr; Liability review &rarr; On hire &rarr; Hire ended &rarr; Invoiced. No step can be skipped or reversed. On hire needs Accepted liability and an open hire; ending a hire performs On hire &rarr; Hire ended; Invoiced only by issuing the payment pack.</td>
+            <td><code>ClaimWorkflow.CanTransition</code> and <code>ClaimRules.CanMarkPaymentPackIssued</code> in <code>Rules.cs</code>; orchestrated by <code>ClaimService.cs</code>.</td>
+            <td><code>New_can_move_to_liability_review</code>; <code>Liability_review_moves_to_on_hire_when_accepted_and_hire_allocated</code>; <code>On_hire_moves_to_hire_ended_only_when_hire_has_ended</code>; <code>Hire_ended_moves_to_invoiced</code>; <code>No_status_can_be_skipped_or_reversed</code></td>
+          </tr>
+          <tr>
+            <td><strong>R2</strong></td>
+            <td><strong>Rejection.</strong> A claim in Liability review can instead move to Rejected, which is final. Allowed whether or not liability was recorded.</td>
+            <td><code>ClaimWorkflow.CanTransition</code> (target Rejected); <code>ClaimService.RejectClaimAsync</code> closes open hires.</td>
+            <td><code>Liability_review_can_be_rejected_and_rejection_is_final</code>; <code>Only_a_claim_in_liability_review_can_be_rejected</code>. No direct test for the Pending-liability path.</td>
+          </tr>
+          <tr>
+            <td><strong>R3</strong></td>
+            <td><strong>Allocation gate.</strong> A hire can be allocated only while the claim is in Liability review and liability is Accepted. A claim cannot move to On hire without Accepted liability.</td>
+            <td><code>AllocationRules.CanAllocate</code>; <code>ClaimWorkflow.CanTransition</code> in <code>Rules.cs</code>.</td>
+            <td><code>Allocation_refused_when_liability_not_accepted_R3</code>; <code>Allocation_refused_unless_claim_is_in_liability_review_R3</code>; <code>Liability_review_cannot_move_to_on_hire_without_accepted_liability</code>; <code>...without_an_open_hire</code></td>
+          </tr>
+          <tr>
+            <td><strong>R4</strong></td>
+            <td><strong>Same licensing authority.</strong> The replacement vehicle must be licensed by the same authority as the driver.</td>
+            <td><code>AllocationRules.CanAllocate</code> in <code>Rules.cs</code>.</td>
+            <td><code>Allocation_refused_when_authorities_differ_R4</code></td>
+          </tr>
+          <tr>
+            <td><strong>R5</strong></td>
+            <td><strong>Plate expiry.</strong> A vehicle whose plate expires before the hire start date cannot be allocated. A plate expiring on the start date is valid.</td>
+            <td><code>AllocationRules.CanAllocate</code> in <code>Rules.cs</code>.</td>
+            <td><code>Vehicle_with_plate_expired_before_start_cannot_be_allocated_R5</code>; <code>...expiring_on_start_date_is_still_valid_R5</code>; <code>...expiring_after_start_is_valid_R5</code></td>
+          </tr>
+          <tr>
+            <td><strong>R6</strong></td>
+            <td><strong>No overlaps; one hire per claim.</strong> A vehicle cannot have two overlapping hires, counting start and end dates; adjacent hires do not overlap. A claim cannot have more than one hire.</td>
+            <td><code>AllocationRules.Overlaps</code> and <code>CanAllocate</code> in <code>Rules.cs</code>; unique index on <code>Hire.ClaimId</code> in <code>ClaimlineDbContext.cs</code>.</td>
+            <td><code>Adjacent_hires_do_not_overlap_R6</code>; <code>Same_day_hire_overlaps_R6</code>; <code>Open_hire_overlaps_any_later_or_covering_hire_R6</code>; <code>Allocation_refused_when_vehicle_has_overlapping_hire_R6</code>; <code>Allocation_allowed_after_previous_hire_ended_R6</code>; <code>Allocation_refused_when_claim_already_has_hire</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <footer class="pagefoot">
+      <span>Claimline &middot; business rules reference</span>
+      <span><span class="accent">&#9679;</span>&nbsp; Fictional demo data only</span>
+      <span>Page 1 of 3</span>
+    </footer>
+  </article>
+
+  <!-- PAGE 2 -->
+  <article class="page">
+    <div class="runhead"><span class="sec">01&ndash;02 &nbsp;Lifecycle rules continued &middot; Supporting rules</span><span>Claimline business rules reference</span></div>
+
+    <section>
+      <h2><span class="num">01</span>Lifecycle rules R7&ndash;R10</h2>
+      <table class="core-table">
+        <thead>
+          <tr><th>Rule</th><th>Plain-English rule</th><th>Where it lives</th><th>Covering tests</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>R7</strong></td>
+            <td><strong>Hire days.</strong> Count both start and end date. An open hire counts up to today, never below zero.</td>
+            <td><code>HireCalculator.HireDays</code> in <code>Rules.cs</code>.</td>
+            <td><code>Same_day_hire_is_one_day_R7</code>; <code>Closed_hire_counts_both_start_and_end_date_R7</code>; <code>Open_hire_counts_up_to_today_inclusive_R7</code>; <code>Future_dated_open_hire_counts_zero_days_R7</code></td>
+          </tr>
+          <tr>
+            <td><strong>R8</strong></td>
+            <td><strong>Charge.</strong> Charge = hire days &times; daily rate saved at allocation. Open hires accrue to today.</td>
+            <td><code>HireCalculator.Charge</code> in <code>Rules.cs</code>; rate copied into <code>Hire.DailyRate</code> by <code>ClaimService.AllocateVehicleAsync</code>.</td>
+            <td><code>Charge_is_days_times_rate_saved_at_allocation_R8</code>; <code>Open_hire_charge_accrues_to_today_R8</code>; <code>Charge_uses_saved_hire_rate_not_current_vehicle_rate_R8</code></td>
+          </tr>
+          <tr>
+            <td><strong>R9</strong></td>
+            <td><strong>Audit trail.</strong> Every status change, allocation, hire end, task creation, task completion and payment pack issuance writes a <code>ClaimEvent</code>.</td>
+            <td><code>ClaimService.cs</code> (Data) via <code>AddEvent</code> in the same <code>SaveChangesAsync</code>. Not in Core.</td>
+            <td>No unit test &mdash; Data-layer behaviour, verified through the running walkthrough as specified.</td>
+          </tr>
+          <tr>
+            <td><strong>R10</strong></td>
+            <td><strong>Hire period warning / alert.</strong> Over 14 days shows a warning (days 15&ndash;28). Over 28 days shows an alert (day 29+), replacing the warning. Open hires count to today.</td>
+            <td><code>HireCalculator.PeriodLevel</code> in <code>Rules.cs</code>.</td>
+            <td><code>Hire_period_level_boundaries_R10</code> (1, 14, 15, 28, 29, 40); <code>Open_hire_warning_uses_days_to_today_R10</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2><span class="num">02</span>Supporting rules in Core</h2>
+      <table class="support-table">
+        <thead>
+          <tr><th>Rule</th><th>Where it lives</th><th>Tests and notes</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Required claim fields and no future accident date</td>
+            <td><code>ClaimDraftValidator.Validate</code> in <code>Extraction.cs</code></td>
+            <td><code>Validation_requires_all_fields_and_accident_not_in_future</code>. Presence only: no phone, badge or length format checks.</td>
+          </tr>
+          <tr>
+            <td>Offline deterministic extraction from a labelled call note</td>
+            <td><code>DemoClaimExtractor.Extract</code> / <code>DisplayName</code> in <code>Extraction.cs</code></td>
+            <td><code>Extractor_is_offline_demo_extraction</code>; <code>Extractor_pulls_fields_from_a_labelled_call_note</code>; <code>Extractor_is_deterministic</code>; <code>Extractor_leaves_unrecognised_fields_empty</code></td>
+          </tr>
+          <tr>
+            <td>Repair tracking update &mdash; no restriction (always allowed)</td>
+            <td><code>ClaimRules.CanUpdateRepair</code> in <code>Rules.cs</code></td>
+            <td><code>Repair_details_can_be_updated_on_any_claim_and_date</code> (in <code>ExtractorTests.cs</code>). A permissive placeholder, not a real constraint.</td>
+          </tr>
+          <tr>
+            <td>Claim age and ageing bands (0&ndash;7, 8&ndash;14, 15&ndash;30, 31+)</td>
+            <td><code>ReportRules.ClaimAgeDays</code> / <code>AgeBandFor</code> in <code>Reports.cs</code></td>
+            <td><code>Claim_age_is_whole_days_since_accident_and_never_negative</code>; <code>Age_band_boundaries</code></td>
+          </tr>
+          <tr>
+            <td>Days over expected repair; hire exception severity (Alert / Warning / None)</td>
+            <td><code>ReportRules.DaysOverExpectedRepair</code> / <code>ExceptionSeverity</code> in <code>Reports.cs</code></td>
+            <td><code>Days_over_expected_repair_counts_from_the_day_after_the_expected_date</code>; <code>Hire_exception_severity_uses_r10_and_repair_overdue</code> (<code>IsHireException</code> has no direct test)</td>
+          </tr>
+          <tr>
+            <td>Window overlap days, utilisation %, acceptance rate, plate status buckets, average hire days</td>
+            <td><code>ReportRules</code> in <code>Reports.cs</code></td>
+            <td><code>Hire_overlap_days_count_both_ends_and_clip_to_the_window</code>; <code>Utilisation_percent_handles_empty_fleet_and_rounds_to_one_decimal</code>; <code>Liability_acceptance_rate_uses_decided_claims_only</code>; <code>Plate_expiry_status_boundaries</code>; <code>Average_hire_days_counts_open_hires_to_today_and_rounds</code> (<code>Percentage</code> indirect only)</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <footer class="pagefoot">
+      <span>Claimline &middot; business rules reference</span>
+      <span><span class="accent">&#9679;</span>&nbsp; Fictional demo data only</span>
+      <span>Page 2 of 3</span>
+    </footer>
+  </article>
+
+  <!-- PAGE 3 -->
+  <article class="page">
+    <div class="runhead"><span class="sec">03&ndash;06 &nbsp;Enforcement, gaps, tests and summary</span><span>Claimline business rules reference</span></div>
+
+    <section>
+      <h2><span class="num">03</span>Where rules are enforced</h2>
+      <div class="layers">
+        <div class="layer">
+          <span class="term">Core &mdash; Claimline.Core</span>
+          <p>All pure rules and calculations: workflow, allocation, hire days and charge, validation, extraction, report rules. Tests call these directly without EF Core, Blazor or a web host.</p>
+        </div>
+        <div class="layer">
+          <span class="term">Data &mdash; Claimline.Data</span>
+          <p><b>Orchestration in <code>ClaimService.cs</code>:</b> loads the aggregate, calls the Core rule, stops on failure, writes the event and saves once. Also reference generation, task checks and the R8 rate snapshot.</p>
+        </div>
+        <div class="layer">
+          <span class="term">Database &mdash; PostgreSQL</span>
+          <p><b>Backstops in <code>ClaimlineDbContext.cs</code>:</b> unique indexes on <code>Claim.Reference</code>, <code>Vehicle.Registration</code> and <code>Hire.ClaimId</code>; referential delete behaviour. Date and state rules live only in Core.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="num">04</span>Coverage gaps and honesty points</h2>
+      <div class="warn">
+        <span class="lbl">Do not overclaim in the interview</span>
+        <ul>
+          <li><b>Data-layer behaviour has no unit tests:</b> R9 event writes, rejection orchestration, task completion rules and reference generation are verified only through the running walkthrough.</li>
+          <li><b>Report queries are untested:</b> grouping, filtering and sorting in <code>ReportQueryService.cs</code> have no unit tests; only <code>ReportRules</code> calculations do.</li>
+          <li><b>Placeholder guard:</b> <code>ClaimRules.CanUpdateRepair</code> always returns <code>Ok</code>; do not present it as validation.</li>
+          <li><b>Uncovered branches:</b> <code>CanRecordLiability</code> for the Pending choice or a rejected claim; R2 rejection while liability is Pending; <code>IsHireException</code>; <code>Percentage</code> directly.</li>
+          <li><b>Validation is presence-only</b> (no phone, badge or length checks), and there are no concurrency tokens or retries for simultaneous creates or allocations.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="num">05</span>What the test suite pins down</h2>
+      <div class="layers" style="grid-template-columns: 1fr 1fr;">
+        <div class="layer">
+          <span class="term">RulesTests.cs</span>
+          <p>Lifecycle transitions R1&ndash;R3, allocation R3&ndash;R6, overlap and one-hire checks, hire days and charge R7&ndash;R8, period warning and alert R10, end-hire validation and the rejection end-date helper.</p>
+        </div>
+        <div class="layer">
+          <span class="term">ExtractorTests.cs &middot; ReportsTests.cs</span>
+          <p>Draft validation, deterministic extraction and the permissive repair update; report ageing bands, exception severity, plate status buckets, overlap days, utilisation, acceptance rate and average hire days.</p>
+        </div>
+      </div>
+      <div class="callout" style="margin-top:2.6mm;">
+        <span class="lbl">Boundary values pinned by tests</span>
+        Same-day hire = 1 day &middot; adjacent hires do not overlap &middot; plate expiring on the start date is valid
+        &middot; day 14 None vs day 15 Warning &middot; day 28 Warning vs day 29 Alert &middot; age bands 7/8, 14/15,
+        30/31 &middot; plate buckets 30/60/90 days &middot; zero/negative fleet and denominator cases return 0.
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="num">06</span>How to describe the rule set</h2>
+      <div class="callout">
+        <span class="lbl">Accurate one-line summary</span>
+        &ldquo;All ten lifecycle rules are implemented. The rule logic and supporting calculations are pure C# in
+        <code>Claimline.Core</code> and covered by 70 xUnit tests; orchestration, event writes and report queries live
+        in <code>Claimline.Data</code> and are verified through the running app.&rdquo;
+      </div>
+    </section>
+
+    <footer class="pagefoot">
+      <span>Claimline &middot; business rules reference</span>
+      <span><span class="accent">&#9679;</span>&nbsp; Fictional demo data only</span>
+      <span>Page 3 of 3</span>
+    </footer>
+  </article>
+
+</div>
+</body>
+</html>

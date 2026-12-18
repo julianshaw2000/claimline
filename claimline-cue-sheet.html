@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claimline Presenter Cue Sheet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Presenter cue sheet — same identity as the brief: paper, ink green, ledger accent.
+   Scannable at a glance: timings left, verbatim scripts and answers right. */
+:root {
+  --paper: #ffffff;
+  --desk: #eef1ee;
+  --ink: #13231d;
+  --muted: #56675f;
+  --accent: #0b5b44;
+  --accent-soft: #edf4f0;
+  --rule: #d4ddd7;
+  --rule-strong: #b9c7bf;
+  --warn: #8a4b12;
+  --warn-soft: #fbf4ec;
+  --display: "Fraunces", Georgia, "Times New Roman", serif;
+  --body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "IBM Plex Mono", "Cascadia Mono", Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body {
+  margin: 0;
+  background: var(--desk);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 13px;
+  line-height: 1.45;
+  padding: 28px 16px 40px;
+}
+.sheet {
+  position: relative;
+  width: 210mm;
+  min-height: 297mm;
+  margin: 0 auto;
+  padding: 13mm 14mm 11mm;
+  background: var(--paper);
+  box-shadow: 0 2px 6px rgba(19, 35, 29, 0.08), 0 18px 44px rgba(19, 35, 29, 0.14);
+  overflow: hidden;
+}
+.sheet::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 4.5mm;
+  background: var(--accent);
+}
+.masthead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 8mm;
+  padding-top: 2mm;
+  padding-bottom: 3.4mm;
+  border-bottom: 1px solid var(--rule-strong);
+}
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 7.4pt;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 1.4mm;
+}
+h1 {
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 28pt;
+  line-height: 1;
+  letter-spacing: -0.015em;
+  margin: 0;
+}
+.tagline { font-size: 9.4pt; color: var(--muted); margin: 1.6mm 0 0; }
+.fill {
+  font-family: var(--mono);
+  font-size: 7pt;
+  line-height: 1.8;
+  color: var(--muted);
+  text-align: right;
+  white-space: nowrap;
+}
+.fill b { color: var(--ink); font-weight: 600; }
+.blank {
+  display: inline-block;
+  width: 42mm;
+  border-bottom: 1px solid var(--rule-strong);
+  margin-left: 1.5mm;
+  vertical-align: baseline;
+  height: 3mm;
+}
+h2 {
+  display: flex;
+  align-items: center;
+  gap: 2mm;
+  font-family: var(--mono);
+  font-size: 7.2pt;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 2mm;
+}
+h2::before { content: ""; width: 2.4mm; height: 2.4mm; background: var(--accent); flex: none; }
+section { break-inside: avoid; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm 8mm; margin-top: 4.2mm; margin-bottom: 4mm; }
+.col { display: flex; flex-direction: column; gap: 4.2mm; min-width: 0; }
+
+/* Checklist */
+.check { margin: 0; padding: 0; list-style: none; }
+.check li {
+  position: relative;
+  padding: 1.5mm 0 1.5mm 5mm;
+  border-top: 1px solid var(--rule);
+  font-size: 8.4pt;
+  line-height: 1.42;
+  color: var(--muted);
+}
+.check li:first-child { border-top: 0; padding-top: 0; }
+.check li:last-child { padding-bottom: 0; }
+.check li::before {
+  content: "";
+  position: absolute;
+  left: 0.3mm;
+  top: 2.6mm;
+  width: 2.4mm;
+  height: 2.4mm;
+  border: 1px solid var(--accent);
+  border-radius: 0.4mm;
+}
+.check li:first-child::before { top: 1.1mm; }
+.check b { color: var(--ink); font-weight: 600; }
+
+/* Run of show */
+.show { width: 100%; border-collapse: collapse; }
+.show th {
+  font-family: var(--mono);
+  font-size: 6.4pt;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: left;
+  padding: 0 2mm 1.2mm 0;
+  border-bottom: 1px solid var(--rule-strong);
+}
+.show td {
+  vertical-align: top;
+  padding: 1.8mm 2mm 1.8mm 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: 8.3pt;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.show tr:last-child td { border-bottom: 0; padding-bottom: 0; }
+.show .time {
+  font-family: var(--mono);
+  font-size: 7.4pt;
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+  width: 15mm;
+  padding-top: 2mm;
+}
+.show .step { width: 40mm; color: var(--ink); font-weight: 600; }
+.show .step small { display: block; font-weight: 400; font-size: 7.3pt; color: var(--muted); margin-top: 0.4mm; }
+.show .cue code { font-family: var(--mono); font-size: 0.88em; color: var(--ink); }
+
+/* Scripts */
+.script {
+  background: var(--accent-soft);
+  border-left: 2px solid var(--accent);
+  border-radius: 0 1.4mm 1.4mm 0;
+  padding: 2.4mm 3mm;
+  font-size: 8.5pt;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.script + .script { margin-top: 2mm; }
+.script .lbl {
+  display: block;
+  font-family: var(--mono);
+  font-size: 6.3pt;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.8mm;
+}
+.script em { font-style: normal; color: var(--muted); }
+
+/* Break-glass */
+.breakglass {
+  background: var(--warn-soft);
+  border: 1px solid #ead7c2;
+  border-radius: 1.6mm;
+  padding: 2.4mm 3mm;
+  font-size: 8.3pt;
+  line-height: 1.42;
+  color: var(--muted);
+}
+.breakglass b { color: var(--warn); font-weight: 600; }
+.breakglass ul { margin: 1mm 0 0; padding-left: 3.6mm; }
+.breakglass li { margin-bottom: 0.7mm; }
+
+/* Challenges */
+.qa { margin: 0; padding: 0; list-style: none; }
+.qa li {
+  padding: 1.5mm 0;
+  border-top: 1px solid var(--rule);
+  font-size: 8.3pt;
+  line-height: 1.42;
+  color: var(--muted);
+}
+.qa li:first-child { border-top: 0; padding-top: 0; }
+.qa li:last-child { padding-bottom: 0; }
+.qa b { color: var(--ink); font-weight: 600; }
+.qa .q { display: block; color: var(--ink); font-weight: 600; font-size: 8.3pt; }
+
+/* Controls strip */
+.controls {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-top: 2px solid var(--accent);
+  border-bottom: 1px solid var(--rule);
+  margin-top: auto;
+}
+.control { padding: 2.3mm 2.6mm 2.4mm; border-left: 1px solid var(--rule); }
+.control:first-child { border-left: 0; padding-left: 0; }
+.control .k {
+  display: block;
+  font-family: var(--mono);
+  font-size: 6.3pt;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 0.8mm;
+}
+.control .v {
+  display: block;
+  font-family: var(--display);
+  font-size: 12pt;
+  font-weight: 600;
+  line-height: 1.12;
+  color: var(--ink);
+}
+.control .s { display: block; font-size: 7.2pt; color: var(--muted); margin-top: 0.6mm; line-height: 1.3; }
+
+.footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 4mm;
+  padding-top: 1.8mm;
+  font-family: var(--mono);
+  font-size: 6.4pt;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.footer .dot { color: var(--accent); }
+
+@media screen and (max-width: 840px) {
+  body { padding: 12px 8px 24px; }
+  .sheet { width: 100%; min-height: 0; padding: 20px 16px 18px; }
+  .masthead { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .fill { text-align: left; white-space: normal; }
+  .cols { grid-template-columns: 1fr; }
+  .controls { grid-template-columns: 1fr 1fr; }
+  .control { border-left: 0; padding-left: 0; }
+  .control:nth-child(even) { padding-left: 10px; border-left: 1px solid var(--rule); }
+}
+
+@page { size: A4; margin: 0; }
+@media print {
+  body { background: #fff; padding: 0; font-size: 12px; line-height: 1.4; }
+  .sheet {
+    width: 210mm; height: 297mm; min-height: 0; margin: 0;
+    padding: 9mm 11mm 6.5mm; box-shadow: none;
+    display: flex; flex-direction: column;
+  }
+  .sheet::before { height: 3.4mm; }
+  .masthead { padding-top: 0.6mm; padding-bottom: 2.6mm; }
+  .eyebrow { font-size: 6.9pt; margin-bottom: 0.9mm; }
+  h1 { font-size: 24pt; }
+  .tagline { font-size: 8.5pt; margin-top: 1.1mm; }
+  .fill { font-size: 6.4pt; line-height: 1.65; }
+  h2 { font-size: 6.7pt; gap: 1.6mm; margin-bottom: 1.4mm; }
+  h2::before { width: 2mm; height: 2mm; }
+  .cols { gap: 4.4mm 8mm; margin-top: 4.2mm; margin-bottom: 3.6mm; }
+  .col { gap: 4mm; }
+
+  .check li { font-size: 8.35pt; line-height: 1.4; padding: 1.45mm 0 1.45mm 4.6mm; }
+  .check li::before { width: 2.2mm; height: 2.2mm; top: 2.4mm; }
+  .check li:first-child::before { top: 1.05mm; }
+
+  .show th { font-size: 6.2pt; padding-bottom: 1mm; }
+  .show td { font-size: 8.15pt; line-height: 1.4; padding: 1.9mm 2mm 1.9mm 0; }
+  .show .time { font-size: 7.2pt; width: 13.5mm; padding-top: 2.1mm; }
+  .show .step { width: 37mm; }
+  .show .step small { font-size: 7pt; margin-top: 0.35mm; }
+
+  .script { padding: 2.3mm 2.8mm; font-size: 8.25pt; line-height: 1.42; }
+  .script .lbl { font-size: 6.1pt; margin-bottom: 0.7mm; }
+  .breakglass { padding: 2.3mm 2.8mm; font-size: 8.15pt; line-height: 1.4; }
+  .qa li { font-size: 8.15pt; line-height: 1.4; padding: 1.5mm 0; }
+  .qa .q { font-size: 8.15pt; }
+
+  .control { padding: 2.2mm 2.4mm 2.3mm; }
+  .control .k { font-size: 6.2pt; margin-bottom: 0.7mm; }
+  .control .v { font-size: 11.6pt; }
+  .control .s { font-size: 7pt; margin-top: 0.5mm; }
+  .footer { padding-top: 1.7mm; font-size: 6.2pt; }
+}
+</style>
+</head>
+<body>
+<main class="sheet">
+
+  <header class="masthead">
+    <div>
+      <p class="eyebrow">Presenter cue sheet &nbsp;&middot;&nbsp; keep in hand</p>
+      <h1>Demo run of show</h1>
+      <p class="tagline">Claimline &middot; taxi credit hire claims &middot; 30-minute version</p>
+    </div>
+    <div class="fill">
+      <b>Live URL</b><span class="blank"></span><br>
+      <b>Password</b><span class="blank"></span><br>
+      <b>Plan B</b> recording &middot; local build &middot; printed brief
+    </div>
+  </header>
+
+  <div class="cols">
+    <div class="col">
+      <section>
+        <h2>Before they join the call</h2>
+        <ul class="check">
+          <li><b>Confirm the live URL works</b> and sign-in succeeds; decide whether to start signed in.</li>
+          <li><b>Reset or verify seeded claims:</b> one Liability review + Accepted with no hire (CL-0007), one On hire ready to end, one Hire ended ready for payment pack.</li>
+          <li><b>Warm the site,</b> then open one browser window: app zoomed 110&ndash;125%, notifications off, repo on Rules.cs and RulesTests.cs.</li>
+          <li><b>Line up the props:</b> flyer copies, printed brief, recording of the walkthrough, local Docker build as fallback.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Run of show</h2>
+        <table class="show">
+          <thead>
+            <tr><th>Time</th><th>Beat</th><th>Cue</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="time">0&ndash;2</td>
+              <td class="step">Frame the agenda<small>Flyer in hand</small></td>
+              <td class="cue">Ask for time; say the plan; ask what they most want to see; open the parking lot.</td>
+            </tr>
+            <tr>
+              <td class="time">2&ndash;7</td>
+              <td class="step">Dashboard + claims grid<small>F1, F5</small></td>
+              <td class="cue">Search &ldquo;Gina&rdquo;, filter status, sort, open a row. Name the five dashboard figures.</td>
+            </tr>
+            <tr>
+              <td class="time">7&ndash;16</td>
+              <td class="step">The live lifecycle<small>CL-0007 &middot; R1&ndash;R8</small></td>
+              <td class="cue">Try wrong licensing authority first to show the plain-English refusal. Allocate, move to On hire, end hire (confirm), payment pack, mark issued.</td>
+            </tr>
+            <tr>
+              <td class="time">16&ndash;21</td>
+              <td class="step">New claim wizard<small>F2, F4</small></td>
+              <td class="cue">Paste call note, Demo extraction, review steps, save. Show &ldquo;Chase liability&rdquo; task due in 3 days and the history timeline.</td>
+            </tr>
+            <tr>
+              <td class="time">21&ndash;26</td>
+              <td class="step">Reports + fleet<small>If time allows</small></td>
+              <td class="cue">Hire exceptions sorted by severity, drill through to claim, CSV export; fleet utilisation and plate warnings.</td>
+            </tr>
+            <tr>
+              <td class="time">26&ndash;33</td>
+              <td class="step">Architecture + decisions<small>Brief + code</small></td>
+              <td class="cue">Core / Data / Web; TimeProvider fixed dates; 70 tests; three decisions: PostgreSQL deviation, Radzen 8.0.3, fail-closed sign-in.</td>
+            </tr>
+            <tr>
+              <td class="time">33&ndash;40</td>
+              <td class="step">Close and hand over<small>Their questions</small></td>
+              <td class="cue">Deliver the closing line. Answer challenges, then ask your one question and stop.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+
+    <div class="col">
+      <section>
+        <h2>Open with this</h2>
+        <div class="script">
+          <span class="lbl">Verbatim &middot; 20 seconds</span>
+          &ldquo;I&rsquo;ve got a 20-minute walkthrough and a short architecture discussion, then time for your questions. Does that work? Is there anything you&rsquo;d especially like to see? I&rsquo;ll park anything that comes up so I don&rsquo;t lose your point.&rdquo;
+        </div>
+      </section>
+
+      <section>
+        <h2>Keep the room</h2>
+        <ul class="qa">
+          <li><b>Signpost transitions.</b> Say what is next before you click.</li>
+          <li><b>Aim, action, result.</b> Narrate why, click, say what changed.</li>
+          <li><b>Checkpoint every few minutes.</b> &ldquo;Go deeper or keep moving?&rdquo;</li>
+          <li><b>Park interruptions</b> in writing, then come back to them.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>If it breaks</h2>
+        <div class="breakglass">
+          <b>Stay calm, narrate the recovery, use the fallback.</b>
+          <ul>
+            <li>Cold start or Wi-Fi: &ldquo;The database is waking up. While it does, here&rsquo;s the architecture.&rdquo; Switch to the recording or local build.</li>
+            <li>Wrong browser state: open the printed brief and walk the flyer while the page reloads.</li>
+            <li>Never debug in silence. A graceful recovery reads better than a flawless script.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section>
+        <h2>Likely challenges</h2>
+        <ul class="qa">
+          <li><span class="q">&ldquo;Just a shared password?&rdquo;</span>Deliberate demo scope. Fails closed, constant-time comparison, HttpOnly sliding cookie, antiforgery, every page authorised. Roles and real identity are the next step.</li>
+          <li><span class="q">&ldquo;Why not SQL Server?&rdquo;</span>It would not start in Render&rsquo;s container; moved to PostgreSQL on Neon and recorded the deviation.</li>
+          <li><span class="q">&ldquo;Is the extraction AI?&rdquo;</span>No, a deterministic offline stub labelled Demo extraction; <code>IClaimExtractor</code> is the seam for a live service.</li>
+          <li><span class="q">&ldquo;Weakest part?&rdquo;</span>Shared password, seeded MOT/tax data, fixed &ldquo;today&rdquo;. Name the limits before they do.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Close with this</h2>
+        <div class="script">
+          <span class="lbl">Verbatim &middot; 30 seconds</span>
+          &ldquo;One claim goes from call note to paid pack, rules live in Core with plain-English refusals, the UI stays thin, and 70 tests cover the boundary cases. The limits are deliberate for a demo. Happy to go deeper anywhere, and I&rsquo;d like to ask what success looks like in this role in the first 90 days.&rdquo;
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <section class="controls" aria-label="Key numbers">
+    <div class="control">
+      <span class="k">Build</span>
+      <span class="v">0 warnings</span>
+      <span class="s">0 errors; nullable reference types on</span>
+    </div>
+    <div class="control">
+      <span class="k">Tests</span>
+      <span class="v">70 passing</span>
+      <span class="s">R1&ndash;R8, R10 boundaries, extractor, reports</span>
+    </div>
+    <div class="control">
+      <span class="k">Three claims to know</span>
+      <span class="v">Ready to act</span>
+      <span class="s">CL-0007 allocate &middot; On hire end &middot; Hire ended pack</span>
+    </div>
+    <div class="control">
+      <span class="k">Parking lot</span>
+      <span class="v">Write it down</span>
+      <span class="s">Answer after the current step, then return</span>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <span>Claimline &middot; presenter cue sheet</span>
+    <span><span class="dot">&#9679;</span>&nbsp; Fictional data only &middot; do not write the real password on this sheet</span>
+  </footer>
+</main>
+</body>
+</html>

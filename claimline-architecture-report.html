@@ -1,0 +1,896 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claimline Architecture Report</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Claimline architecture report — same identity as the brief and cue sheet, expanded to a multi-page document. */
+:root {
+  --paper: #ffffff;
+  --desk: #e9edea;
+  --ink: #13231d;
+  --muted: #56675f;
+  --accent: #0b5b44;
+  --accent-soft: #edf4f0;
+  --accent-line: #d3e2d9;
+  --rule: #d4ddd7;
+  --rule-strong: #b9c7bf;
+  --warn: #8a4b12;
+  --warn-soft: #fbf4ec;
+  --warn-line: #ead7c2;
+  --display: "Fraunces", Georgia, "Times New Roman", serif;
+  --body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "IBM Plex Mono", "Cascadia Mono", Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body {
+  margin: 0;
+  background: var(--desk);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 10pt;
+  line-height: 1.5;
+  padding: 24px 16px 40px;
+}
+.report { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.page {
+  position: relative;
+  width: 210mm;
+  height: 296mm;
+  padding: 14mm 16mm 10mm;
+  background: var(--paper);
+  box-shadow: 0 2px 6px rgba(19, 35, 29, 0.08), 0 16px 40px rgba(19, 35, 29, 0.13);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.cover::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 4.5mm;
+  background: var(--accent);
+}
+.cover { padding-top: 13mm; }
+
+/* Running head and foot */
+.runhead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6mm;
+  padding-bottom: 2.2mm;
+  margin-bottom: 5mm;
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--mono);
+  font-size: 6.6pt;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.runhead .sec { color: var(--accent); }
+.pagefoot {
+  margin-top: auto;
+  padding-top: 1.8mm;
+  border-top: 1px solid var(--rule);
+  display: flex;
+  justify-content: space-between;
+  gap: 4mm;
+  font-family: var(--mono);
+  font-size: 6.3pt;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+.pagefoot .accent { color: var(--accent); }
+
+/* Cover masthead */
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 7.4pt;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 2.5mm;
+}
+h1 {
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 37pt;
+  line-height: 0.98;
+  letter-spacing: -0.018em;
+  margin: 0;
+}
+.subtitle {
+  font-family: var(--display);
+  font-size: 12.5pt;
+  font-weight: 500;
+  color: var(--muted);
+  margin: 1.8mm 0 0;
+  letter-spacing: -0.005em;
+}
+.meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8mm;
+  margin-top: 3mm;
+  padding-top: 2.2mm;
+  border-top: 2px solid var(--accent);
+  font-family: var(--mono);
+  font-size: 6.8pt;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.meta-row b { color: var(--ink); font-weight: 600; display: block; letter-spacing: 0.08em; text-transform: uppercase; font-size: 6pt; }
+
+.exec {
+  font-size: 9.9pt;
+  line-height: 1.5;
+  margin: 3.6mm 0 3mm;
+  color: var(--ink);
+}
+.exec strong { color: var(--accent); font-weight: 600; }
+
+/* Section headings */
+h2 {
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 15.5pt;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  margin: 0 0 2.2mm;
+  text-wrap: balance;
+}
+h2 .num {
+  font-family: var(--mono);
+  font-size: 8pt;
+  font-weight: 600;
+  color: var(--accent);
+  letter-spacing: 0.08em;
+  vertical-align: 0.32em;
+  margin-right: 2mm;
+}
+h3 {
+  font-family: var(--body);
+  font-size: 9.6pt;
+  font-weight: 600;
+  margin: 0 0 1.2mm;
+  color: var(--ink);
+}
+p { margin: 0 0 2.4mm; }
+p:last-child { margin-bottom: 0; }
+section { margin-bottom: 4.2mm; }
+section:last-child { margin-bottom: 0; }
+code {
+  font-family: var(--mono);
+  font-size: 0.88em;
+  color: var(--ink);
+}
+.lead { font-size: 9.2pt; color: var(--muted); margin-bottom: 2.5mm; }
+
+/* Figures strip */
+.figures {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-top: 1px solid var(--rule-strong);
+  border-bottom: 1px solid var(--rule);
+  margin: 3mm 0 0;
+}
+.figure { padding: 2mm 2.6mm 2.1mm; border-left: 1px solid var(--rule); }
+.figure:first-child { border-left: 0; padding-left: 0; }
+.figure .k {
+  display: block;
+  font-family: var(--mono);
+  font-size: 6pt;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 0.8mm;
+}
+.figure .v {
+  display: block;
+  font-family: var(--display);
+  font-size: 14pt;
+  font-weight: 600;
+  line-height: 1.08;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.figure .s { display: block; font-size: 6.6pt; color: var(--muted); margin-top: 0.4mm; }
+
+/* Architecture diagram */
+.diagram {
+  border: 1px solid var(--accent-line);
+  background: linear-gradient(180deg, #f4f8f5 0%, #ffffff 100%);
+  border-radius: 2mm;
+  padding: 3mm 3.4mm;
+  margin: 2.4mm 0 1.4mm;
+}
+.layer {
+  display: grid;
+  grid-template-columns: 30mm 1fr;
+  gap: 0 3.5mm;
+  align-items: center;
+  background: var(--paper);
+  border: 1px solid var(--rule-strong);
+  border-radius: 1.6mm;
+  padding: 1.8mm 2.6mm;
+}
+.layer .lname {
+  font-family: var(--mono);
+  font-size: 7pt;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.35;
+}
+.layer .lname span {
+  display: block;
+  font-size: 5.8pt;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-top: 0.4mm;
+}
+.layer .lbody { display: flex; flex-wrap: wrap; gap: 1.4mm; }
+.layer .lbody span {
+  font-size: 7pt;
+  line-height: 1.25;
+  color: var(--muted);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
+  border-radius: 0.9mm;
+  padding: 0.75mm 1.35mm;
+}
+.layer.core { border-color: var(--accent); }
+.layer.core .lbody span { background: #e4f0e9; color: var(--ink); }
+.layer.web { border-color: var(--accent); }
+.d-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2mm;
+  height: 4.8mm;
+  font-family: var(--mono);
+  font-size: 6.3pt;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.d-arrow::before {
+  content: "";
+  width: 1.3mm;
+  height: 1.3mm;
+  border-left: 1px solid var(--accent);
+  border-bottom: 1px solid var(--accent);
+  transform: rotate(-45deg);
+  order: 0;
+}
+.d-arrow .line {
+  width: 7mm;
+  height: 1px;
+  background: var(--accent);
+  order: 1;
+}
+.d-arrow .txt { order: 2; }
+.d-split { display: grid; grid-template-columns: 1fr 0.42fr; gap: 3mm; align-items: stretch; }
+.d-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1mm;
+  text-align: center;
+  border: 1px dashed var(--rule-strong);
+  border-radius: 1.6mm;
+  padding: 2mm;
+  font-family: var(--mono);
+  font-size: 6pt;
+  color: var(--muted);
+  line-height: 1.45;
+  background: rgba(255, 255, 255, 0.6);
+}
+.d-side b { font-size: 6.8pt; color: var(--ink); font-weight: 600; }
+.d-caption {
+  font-size: 7.05pt;
+  color: var(--muted);
+  line-height: 1.42;
+  margin-top: 1.3mm;
+}
+.d-caption b { color: var(--ink); font-weight: 600; }
+
+/* Callouts */
+.callout {
+  background: var(--accent-soft);
+  border-left: 2px solid var(--accent);
+  border-radius: 0 1.4mm 1.4mm 0;
+  padding: 2.6mm 3.2mm;
+  font-size: 8.7pt;
+  line-height: 1.48;
+  color: var(--ink);
+  margin: 3mm 0;
+}
+.callout b { color: var(--accent); font-weight: 600; }
+.callout .lbl {
+  display: block;
+  font-family: var(--mono);
+  font-size: 6pt;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.7mm;
+}
+.warn {
+  background: var(--warn-soft);
+  border: 1px solid var(--warn-line);
+  border-radius: 1.6mm;
+  padding: 2.6mm 3.2mm;
+  font-size: 8.5pt;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.warn b { color: var(--warn); font-weight: 600; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; }
+th {
+  font-family: var(--mono);
+  font-size: 6.2pt;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: left;
+  padding: 0 2.5mm 1.2mm 0;
+  border-bottom: 1px solid var(--rule-strong);
+}
+td {
+  vertical-align: top;
+  padding: 1.65mm 2.5mm 1.65mm 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: 8.1pt;
+  line-height: 1.42;
+  color: var(--muted);
+}
+tr:last-child td { border-bottom: 0; padding-bottom: 0; }
+td strong { color: var(--ink); font-weight: 600; }
+td code { color: var(--ink); }
+.pattern-table td:first-child { width: 37mm; color: var(--ink); font-weight: 600; }
+.pattern-table td:nth-child(2) { width: 48mm; }
+.pattern-table td:nth-child(2) code { white-space: normal; }
+
+/* Lists */
+ul.clean { margin: 0; padding: 0; list-style: none; }
+ul.clean li {
+  position: relative;
+  padding: 1.05mm 0 1.05mm 4mm;
+  font-size: 8.2pt;
+  line-height: 1.4;
+  color: var(--muted);
+  border-top: 1px solid var(--rule);
+}
+ul.clean li:first-child { border-top: 0; padding-top: 0; }
+ul.clean li::before {
+  content: "";
+  position: absolute;
+  left: 0.4mm;
+  top: 2.2mm;
+  width: 1.5mm;
+  height: 1.5mm;
+  background: var(--accent);
+  border-radius: 0.2mm;
+}
+ul.clean li:first-child::before { top: 1.05mm; }
+ul.clean b { color: var(--ink); font-weight: 600; }
+
+/* Flow steps */
+.steps { margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.steps li {
+  counter-increment: step;
+  position: relative;
+  padding: 0 0 2.4mm 9mm;
+  font-size: 8.5pt;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.steps li:last-child { padding-bottom: 0; }
+.steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 5.2mm;
+  height: 5.2mm;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-family: var(--mono);
+  font-size: 6.4pt;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.steps li b { color: var(--ink); font-weight: 600; }
+.flow-box {
+  border: 1px solid var(--rule-strong);
+  border-radius: 1.8mm;
+  padding: 3.2mm 3.6mm 3.4mm;
+  background: #fcfdfc;
+}
+.flow-label {
+  font-family: var(--mono);
+  font-size: 6.2pt;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 2.2mm;
+}
+
+/* Two-column blocks */
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm 6mm; }
+.two h3 { margin-bottom: 1.4mm; }
+.two p, .two li { font-size: 8.3pt; }
+
+/* Responsive screen */
+@media screen and (max-width: 840px) {
+  body { padding: 12px 8px 24px; }
+  .page { width: 100%; height: auto; min-height: 0; padding: 22px 16px 18px; overflow: visible; }
+  .cover { padding-top: 26px; }
+  .figures { grid-template-columns: 1fr 1fr; }
+  .figure { border-left: 0; padding-left: 0; }
+  .figure:nth-child(even) { padding-left: 10px; border-left: 1px solid var(--rule); }
+  .layer { grid-template-columns: 1fr; gap: 6px; }
+  .d-split { grid-template-columns: 1fr; }
+  .two { grid-template-columns: 1fr; }
+  .report { gap: 14px; }
+}
+
+/* Print */
+@page { size: A4; margin: 0; }
+@media print {
+  body { background: #fff; padding: 0; }
+  .report { display: block; }
+  .page {
+    margin: 0;
+    width: 210mm;
+    height: 296mm;
+    box-shadow: none;
+    break-after: page;
+  }
+  .page:last-child { break-after: auto; }
+}
+</style>
+</head>
+<body>
+<div class="report">
+
+  <!-- ============================= PAGE 1 ============================= -->
+  <article class="page cover">
+    <p class="eyebrow">Architecture report &nbsp;&middot;&nbsp; 16 December 2026</p>
+    <h1>Claimline</h1>
+    <p class="subtitle">Architectural design of the taxi credit hire claims demo</p>
+    <div class="meta-row">
+      <div><b>System</b>Claimline demo web app</div>
+      <div><b>Stack</b>.NET 10 &middot; C# &middot; Blazor Web App &middot; EF Core &middot; PostgreSQL</div>
+      <div><b>Audience</b>Interview panel &middot; technical discussion</div>
+      <div><b>Status</b>Demo complete; 70 tests passing</div>
+    </div>
+
+    <p class="exec">
+      Claimline is a <strong>layered monolith with a framework-free core</strong>. A thin Blazor presentation
+      layer calls focused application services; those services persist through EF Core and PostgreSQL; and all
+      business rules live in <code>Claimline.Core</code>, which references neither EF Core nor ASP.NET Core. The
+      design favours explicitness and testability over ceremony: pure rules, a small result type for plain-English
+      refusals, short-lived database contexts and a deliberate set of omissions.
+    </p>
+
+    <section>
+      <h2><span class="num">01</span>Purpose and scope</h2>
+      <p class="lead">
+        The system demonstrates one taxi credit hire claim from first call to payment pack: a call note becomes a
+        claim, liability is reviewed, a replacement vehicle is allocated, the hire ends and the payment pack is
+        issued. Every step is governed by business rules that return plain-English reasons when refused.
+      </p>
+      <div class="two">
+        <div>
+          <h3>Designed in</h3>
+          <ul class="clean">
+            <li>Claims list, claim wizard and claim detail workflow</li>
+            <li>Task diary, dashboard, fleet and payment pack</li>
+            <li>Five read-only reports with CSV export and drill-through</li>
+            <li>Cookie sign-in, startup migrations and seeding</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Deliberately out</h3>
+          <ul class="clean">
+            <li>User roles and individual identity; one shared demo password</li>
+            <li>Live DVLA look-ups, document uploads, payments and email</li>
+            <li>AI extraction; the extractor is a deterministic offline stub</li>
+            <li>Integrations, background jobs and a separate reporting store</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="num">02</span>System structure</h2>
+      <div class="diagram" aria-label="Layered architecture diagram">
+        <div class="layer web">
+          <div class="lname">Claimline.Web<span>Presentation</span></div>
+          <div class="lbody">
+            <span>Razor pages &amp; layout</span>
+            <span>Radzen components (material3)</span>
+            <span>Sign-in, cookie auth, antiforgery</span>
+            <span>Sign-in gate &amp; [Authorize]</span>
+            <span>Authorised report CSV endpoints</span>
+          </div>
+        </div>
+        <div class="d-arrow"><span class="line"></span><span class="txt">calls services through dependency injection</span></div>
+        <div class="d-split">
+          <div class="layer">
+            <div class="lname">Claimline.Data<span>Application &amp; persistence</span></div>
+            <div class="lbody">
+              <span>ClaimService &mdash; writes</span>
+              <span>ClaimQueryService &mdash; reads</span>
+              <span>ReportQueryService</span>
+              <span>DbInitializer &mdash; migrate + seed</span>
+              <span>ClaimlineDbContext</span>
+            </div>
+          </div>
+          <div class="d-side">
+            <b>PostgreSQL</b>
+            Neon (hosted)<br>Docker (local)<br><span style="color:var(--accent)">EF Core / Npgsql</span>
+          </div>
+        </div>
+        <div class="d-arrow"><span class="line"></span><span class="txt">depends on &mdash; and only inward</span></div>
+        <div class="layer core">
+          <div class="lname">Claimline.Core<span>Domain</span></div>
+          <div class="lbody">
+            <span>Entities &amp; enums</span>
+            <span>ClaimWorkflow</span>
+            <span>AllocationRules</span>
+            <span>HireCalculator</span>
+            <span>ClaimRules</span>
+            <span>ReportRules</span>
+            <span>IClaimExtractor</span>
+            <span>OperationResult</span>
+          </div>
+        </div>
+      </div>
+      <p class="d-caption">
+        <b>Dependency rule.</b> Core has no EF Core, ASP.NET Core or UI references. Data depends on Core, and Web
+        depends on both. PostgreSQL is reachable only through Data. <code>TimeProvider</code> is injected across the
+        layers so tests can fix &ldquo;today&rdquo;.
+      </p>
+    </section>
+
+    <div class="figures">
+      <div class="figure"><span class="k">Projects</span><span class="v">3</span><span class="s">Web, Data, Core &mdash; one direction</span></div>
+      <div class="figure"><span class="k">Domain entities</span><span class="v">6</span><span class="s">Claim, Driver, Vehicle, Hire, Event, Task</span></div>
+      <div class="figure"><span class="k">Unit tests</span><span class="v">70</span><span class="s">xUnit, Core only, fixed dates</span></div>
+      <div class="figure"><span class="k">Build</span><span class="v">0 warnings</span><span class="s">Nullable reference types on</span></div>
+    </div>
+
+    <footer class="pagefoot">
+      <span>Claimline &middot; architecture report</span>
+      <span><span class="accent">&#9679;</span>&nbsp; Fictional demo data only</span>
+      <span>Page 1 of 4</span>
+    </footer>
+  </article>
+
+  <!-- ============================= PAGE 2 ============================= -->
+  <article class="page">
+    <div class="runhead"><span class="sec">03 &nbsp;Architectural patterns</span><span>Claimline architecture report</span></div>
+
+    <section>
+      <h2><span class="num">03</span>Architectural patterns</h2>
+      <p class="lead">
+        The system is a layered monolith rather than a distributed system. Within that structure it uses a small,
+        consistent set of patterns, each chosen to keep a rule in one place and make it testable without a database
+        or browser.
+      </p>
+      <table class="pattern-table">
+        <thead>
+          <tr><th>Pattern</th><th>Where it lives</th><th>What it gives the system</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Layered architecture</td>
+            <td>Web &rarr; Data &rarr; Core projects</td>
+            <td>Rules are independent of EF Core, HTTP and Razor. Dependencies point inward only; the domain can be tested in isolation.</td>
+          </tr>
+          <tr>
+            <td>State machine with guards</td>
+            <td><code>ClaimWorkflow.CanTransition</code> and related checks in <code>Rules.cs</code></td>
+            <td>One source of truth for allowed status transitions (New &rarr; Liability review &rarr; On hire &rarr; Hire ended &rarr; Invoiced, plus Rejected). Illegal moves fail with a readable reason.</td>
+          </tr>
+          <tr>
+            <td>Result pattern</td>
+            <td><code>OperationResult</code> and <code>OperationResult&lt;T&gt;</code></td>
+            <td>Rule refusals are expected outcomes, not exceptions. Services return success, an optional value or a plain-English error the UI can show directly.</td>
+          </tr>
+          <tr>
+            <td>Domain services (pure rules)</td>
+            <td><code>AllocationRules</code>, <code>HireCalculator</code>, <code>ClaimRules</code>, <code>ReportRules</code></td>
+            <td>Static, deterministic functions hold the calculations and invariants. Entities stay simple data carriers and are not coupled to persistence.</td>
+          </tr>
+          <tr>
+            <td>CQRS-lite read/write split</td>
+            <td><code>ClaimQueryService</code> versus <code>ClaimService</code></td>
+            <td>Reads use <code>AsNoTracking()</code> and projected DTOs; writes load tracked aggregates, validate, mutate and save. No command bus or separate database.</td>
+          </tr>
+          <tr>
+            <td>Unit of Work</td>
+            <td>EF Core <code>DbContext</code> per service call</td>
+            <td>A state change, its audit event and any associated task update are saved in one <code>SaveChangesAsync</code> call, so they commit together or not at all.</td>
+          </tr>
+          <tr>
+            <td>Factory for database contexts</td>
+            <td><code>IDbContextFactory&lt;ClaimlineDbContext&gt;</code> in every service</td>
+            <td>Each operation gets a short-lived context. This avoids sharing a circuit-scoped <code>DbContext</code> across concurrent Blazor Server events. A design-time factory serves migrations.</td>
+          </tr>
+          <tr>
+            <td>Strategy / dependency inversion</td>
+            <td><code>IClaimExtractor</code> with <code>DemoClaimExtractor</code></td>
+            <td>The wizard depends on an interface. The offline deterministic stub can be replaced by a live extraction service without changing UI or validation.</td>
+          </tr>
+          <tr>
+            <td>Clock abstraction</td>
+            <td><code>TimeProvider</code> registered as a singleton</td>
+            <td>&ldquo;Today&rdquo; and timestamps are injected, so rule boundaries and report as-of dates are tested on fixed dates with no extra package.</td>
+          </tr>
+          <tr>
+            <td>Audit log</td>
+            <td><code>ClaimEvent</code> appended by <code>ClaimService</code></td>
+            <td>Every status change, allocation, hire end, task action and pack issuance is recorded and rendered as a timeline. Current state stays in normal tables; this is not event sourcing.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <div class="callout">
+      <span class="lbl">Why rules are static modules rather than entity methods</span>
+      The rules take the data they need as parameters and return a result. That keeps entities as plain EF Core
+      mappings, avoids hidden state and lets a test instantiate a claim in memory and assert an exact refusal
+      message. Services remain the only place that orchestrates load &rarr; check &rarr; mutate &rarr; save.
+    </div>
+
+    <section>
+      <h2><span class="num">04</span>Operational shape of the layers</h2>
+      <div class="two">
+        <div>
+          <h3>Write side</h3>
+          <p>One method per use case in <code>ClaimService</code>: create claim, start review, record liability,
+          reject, move to on hire, allocate, end hire, mark pack issued, add and complete tasks. Each opens a
+          context, enforces its guard, writes an event and saves once.</p>
+        </div>
+        <div>
+          <h3>Read side</h3>
+          <p><code>ClaimQueryService</code> serves the dashboard, claim detail, fleet and the server-side claims
+          grid. Filtering, sorting, counting and paging are composed as <code>IQueryable</code> and executed by
+          PostgreSQL, returning DTOs rather than tracked entities.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="pagefoot">
+      <span>Claimline &middot; architecture report</span>
+      <span><span class="accent">&#9679;</span>&nbsp; Fictional demo data only</span>
+      <span>Page 2 of 4</span>
+    </footer>
+  </article>
+
+  <!-- ============================= PAGE 3 ============================= -->
+  <article class="page">
+    <div class="runhead"><span class="sec">05&ndash;06 &nbsp;Data and request flow</span><span>Claimline architecture report</span></div>
+
+    <section>
+      <h2><span class="num">05</span>Data architecture</h2>
+      <p class="lead">
+        PostgreSQL is the single system of record, modelled code-first with EF Core migrations. Invariants are
+        enforced in the domain rules first and backed by database constraints where a constraint can express them.
+      </p>
+      <table>
+        <thead>
+          <tr><th>Design choice</th><th>Implementation</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Domain model</strong></td>
+            <td>Six entities: <code>Claim</code>, <code>Driver</code>, <code>Vehicle</code>, <code>Hire</code>, <code>ClaimEvent</code> and <code>ClaimTask</code>. A claim has one driver and at most one hire; a hire belongs to one vehicle.</td>
+          </tr>
+          <tr>
+            <td><strong>Constrained types</strong></td>
+            <td>Money uses <code>decimal(18,2)</code>; dates use <code>DateOnly</code>; timestamps use <code>DateTimeOffset</code>; enums are stored as strings with bounded lengths.</td>
+          </tr>
+          <tr>
+            <td><strong>Keys and uniqueness</strong></td>
+            <td>Unique indexes on claim reference (<code>CL-0001</code>), vehicle registration and <code>Hire.ClaimId</code>. The last enforces one hire per claim in the schema as well as in <code>AllocationRules</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>Delete behaviour</strong></td>
+            <td><code>Restrict</code> on claim &rarr; driver and hire &rarr; vehicle to protect history; <code>Cascade</code> from claim to its events and tasks.</td>
+          </tr>
+          <tr>
+            <td><strong>Server-side querying</strong></td>
+            <td>The Radzen grid&rsquo;s <code>LoadData</code> maps to <code>ClaimGridRequest</code>; <code>ClaimQueryService</code> applies search, status/liability filters, whitelisted sort and <code>Skip</code>/<code>Take</code> before hitting PostgreSQL.</td>
+          </tr>
+          <tr>
+            <td><strong>Reporting</strong></td>
+            <td><code>ReportQueryService</code> loads the needed snapshot with explicit includes; pure <code>ReportRules</code> in Core compute bands, severities, utilisation and rates; CSV formatting lives in Web.</td>
+          </tr>
+          <tr>
+            <td><strong>Startup and seeding</strong></td>
+            <td><code>DbInitializer</code> applies migrations and seeds only when the claims table is empty. It retries with delay up to ten attempts for a cold database. Seeded dates are relative to injected &ldquo;today&rdquo;.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2><span class="num">06</span>Request flow: ending a hire</h2>
+      <p class="lead">
+        A typical write crosses every layer once. Each step has a single responsibility, and a refusal short-circuits
+        before anything is persisted.
+      </p>
+      <div class="flow-box">
+        <div class="flow-label">End hire &mdash; from click to committed state</div>
+        <ol class="steps">
+          <li><b>Presentation.</b> The Hire tab asks for an end date, confirms the irreversible action, then calls <code>ClaimService.EndHireAsync(claimId, endDate)</code>.</li>
+          <li><b>Context.</b> The service creates a fresh <code>ClaimlineDbContext</code> from the injected factory and loads the claim with its hire.</li>
+          <li><b>Rule check.</b> <code>ClaimWorkflow.CanEndHire</code> verifies the claim is On hire, the hire is open, and the end date is not before the start date or in the future.</li>
+          <li><b>Refusal path.</b> If the check fails, the service returns <code>OperationResult.Fail(reason)</code>; the page shows the reason and nothing is saved.</li>
+          <li><b>Commit.</b> On success the service sets the end date, transitions the claim to Hire ended, appends a <code>ClaimEvent</code>, and calls <code>SaveChangesAsync</code> once so state and history are atomic.</li>
+          <li><b>Response.</b> The page receives <code>OperationResult.Ok()</code>, reloads the claim view and shows a success toast.</li>
+        </ol>
+      </div>
+
+      <div class="callout" style="margin: 3.4mm 0 0;">
+        <span class="lbl">Example refusal returned to the UI</span>
+        &ldquo;The vehicle is licensed by Eastgate, but the driver is licensed by Westmere. The replacement vehicle
+        must be licensed by the same authority as the driver.&rdquo; The rule returns this text; the service passes
+        it through unchanged; the page shows it verbatim; no data is written.
+      </div>
+    </section>
+
+    <section>
+      <div class="two">
+        <div>
+          <h3>Layered validation</h3>
+          <p>Field validation runs in <code>ClaimDraftValidator</code> before a claim exists. Business refusals come
+          from workflow, allocation and hire rules. Uniqueness and referential integrity in PostgreSQL are the final
+          backstop.</p>
+        </div>
+        <div>
+          <h3>Failure as a value</h3>
+          <p>Expected refusals never throw. They travel as <code>OperationResult</code> errors to the page, which
+          displays them, so the wording of a refusal is part of the tested domain behaviour.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="pagefoot">
+      <span>Claimline &middot; architecture report</span>
+      <span><span class="accent">&#9679;</span>&nbsp; Fictional demo data only</span>
+      <span>Page 3 of 4</span>
+    </footer>
+  </article>
+
+  <!-- ============================= PAGE 4 ============================= -->
+  <article class="page">
+    <div class="runhead"><span class="sec">07&ndash;09 &nbsp;Cross-cutting concerns, testing and trade-offs</span><span>Claimline architecture report</span></div>
+
+    <section>
+      <h2><span class="num">07</span>Presentation and cross-cutting concerns</h2>
+      <table>
+        <thead>
+          <tr><th>Concern</th><th>Design</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Interactive UI</strong></td>
+            <td>Blazor Web App with interactive server rendering and Radzen components (material3, light and dark). Pages inject services directly. Shared <code>StatusBadge</code> and <code>LiabilityBadge</code> components and a formatting helper keep display consistent.</td>
+          </tr>
+          <tr>
+            <td><strong>Authentication</strong></td>
+            <td>One shared password from configuration. If <code>Demo__Password</code> is missing or empty, every sign-in is refused. Comparison uses <code>CryptographicOperations.FixedTimeEquals</code>; the sign-in form posts with an antiforgery token.</td>
+          </tr>
+          <tr>
+            <td><strong>Session and access</strong></td>
+            <td>Cookie is HttpOnly, SameSite=Lax, with an eight-hour sliding expiry. Access is gated in three places: middleware sign-in redirect, page-level <code>[Authorize]</code> with <code>AuthorizeRouteView</code>, and <code>.RequireAuthorization()</code> on report CSV endpoints. Only login, static assets and <code>/health</code> are anonymous.</td>
+          </tr>
+          <tr>
+            <td><strong>Transport and redirects</strong></td>
+            <td>HTTPS redirection, HSTS and exception handling outside development. Return URLs are accepted only when they are local paths.</td>
+          </tr>
+          <tr>
+            <td><strong>Configuration and secrets</strong></td>
+            <td>Connection string and password come from environment variables or user-secrets; nothing secret is committed. Render values are marked <code>sync: false</code>. The app refuses to start without a connection string.</td>
+          </tr>
+          <tr>
+            <td><strong>Localisation and time</strong></td>
+            <td>en-GB culture is set for the process, giving dd/MM/yyyy dates and pounds. <code>TimeProvider</code> supplies all &ldquo;today&rdquo; values and event timestamps.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2><span class="num">08</span>Verification strategy</h2>
+      <div class="two">
+        <div>
+          <h3>Unit tests in Core</h3>
+          <p>Seventy xUnit tests cover rules R1&ndash;R8 and R10, the deterministic extractor, draft validation and
+          report calculations, run against fixed dates through <code>TimeProvider</code>.</p>
+        </div>
+        <div>
+          <h3>Boundaries and Data behaviour</h3>
+          <p>Tests pin same-day hire as one day, adjacent hires as non-overlapping, a plate expiring on the start
+          date as valid, and days 14/15 and 28/29. Event writing (R9) is Data-layer behaviour, verified through the
+          running app walkthrough.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="num">09</span>Trade-offs and evolution</h2>
+      <table>
+        <thead>
+          <tr><th>Decision</th><th>Rationale and path forward</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>No repository layer</strong></td>
+            <td>EF Core&rsquo;s <code>DbContext</code> is already a unit of work; wrapping it would add indirection without value at this scale. Introduce narrow interfaces only where a seam is needed for testing or substitution.</td>
+          </tr>
+          <tr>
+            <td><strong>No command bus or mapping library</strong></td>
+            <td>Services are called directly and DTOs are constructed explicitly. MediatR, AutoMapper or a message bus would add ceremony to a demo with one process.</td>
+          </tr>
+          <tr>
+            <td><strong>PostgreSQL rather than SQL Server</strong></td>
+            <td>SQL Server could not start in Render&rsquo;s container, so the demo uses PostgreSQL on Neon and local Docker. The deviation is recorded in the specification; the persistence boundary is Data only, so the swap stayed contained.</td>
+          </tr>
+          <tr>
+            <td><strong>Audit log, not event sourcing</strong></td>
+            <td>Current state is queried directly from relational tables while <code>ClaimEvent</code> provides history. Rebuilding state from events would complicate reporting for no demo benefit.</td>
+          </tr>
+          <tr>
+            <td><strong>Natural evolution</strong></td>
+            <td>Add real identity and roles; implement a live <code>IClaimExtractor</code>; add a DVLA adapter for vehicle checks; move heavy report queries to a read model if volume grows. Each has an existing boundary.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2><span class="num">10</span>Summary</h2>
+      <p class="lead" style="margin-bottom:0">
+        The architecture is deliberately modest: one deployable process, three projects and explicit seams. It
+        buys three properties that matter for this domain. Rules have a single home in Core, so a refusal is
+        tested once and reads the same everywhere. Expected failure is a value, not an exception, so the UI can
+        explain every refusal in plain English. And the boundaries that are likely to change &mdash; extraction,
+        persistence provider, sign-in &mdash; are contained within one layer or behind one interface.
+      </p>
+    </section>
+
+    <footer class="pagefoot">
+      <span>Claimline &middot; architecture report</span>
+      <span><span class="accent">&#9679;</span>&nbsp; Fictional demo data only</span>
+      <span>Page 4 of 4</span>
+    </footer>
+  </article>
+
+</div>
+</body>
+</html>
